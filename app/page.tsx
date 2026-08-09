@@ -11,7 +11,8 @@ import { ChevronLeft, ChevronRight, AlertCircle, Inbox } from 'lucide-react';
 
 const INITIAL_JOBS: JobItem[] = SEED_JOBS.map((j) => ({
   ...j,
-  id: j.externalId,
+  id: j.externalId || 'seed-job',
+  relevanceScore: j.relevanceScore || 85,
   skills: Array.isArray(j.skills) ? j.skills : [],
   discoveredAt: new Date().toISOString(),
   postedAt: j.postedAt ? new Date(j.postedAt).toISOString() : undefined,
