@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { CATEGORIES } from '@/lib/jobs/relevance';
 import { EMPLOYMENT_TYPES, isOneOf, WORK_ARRANGEMENTS } from '@/lib/jobs/validation';
-import { acceptedExperienceLabels, EARLY_CAREER_EMPLOYMENT_TYPES, SENIOR_TITLE_TERMS } from '@/lib/jobs/experience';
+import { acceptedExperienceLabels, EARLY_CAREER_EMPLOYMENT_TYPES, SENIOR_EXP_LABELS, SENIOR_TITLE_TERMS } from '@/lib/jobs/experience';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,9 +75,11 @@ export async function GET(req: NextRequest) {
       ] });
     }
 
-    const maximumExperience = Number.parseInt(params.get('maxExperience') || '', 10);
-    if ([0, 2, 3, 4, 5].includes(maximumExperience)) {
-      const accepted = acceptedExperienceLabels(maximumExperience);
+    const maxExpParam = params.get('maxExperience') || '';
+    const includeSenior = maxExpParam === 'all' || maxExpParam === 'any';
+
+    // Unless 'all' or 'any' experience is explicitly selected, always filter out senior titles & 5+ year experience requirements
+    if (!includeSenior) {
       and.push({
         NOT: {
           OR: SENIOR_TITLE_TERMS.map((term) => ({
@@ -85,15 +87,27 @@ export async function GET(req: NextRequest) {
           })),
         },
       });
-      and.push({ OR: [
-        { expYears: { in: accepted } },
-        {
-          AND: [
-            { employmentType: { in: [...EARLY_CAREER_EMPLOYMENT_TYPES] } },
-            { OR: [{ expYears: null }, { expYears: { in: accepted } }] },
-          ],
+      and.push({
+        NOT: {
+          expYears: { in: [...SENIOR_EXP_LABELS] },
         },
-      ] });
+      });
+
+      const maximumExperience = Number.parseInt(maxExpParam, 10);
+      if ([0, 2, 3, 4].includes(maximumExperience)) {
+        const accepted = acceptedExperienceLabels(maximumExperience);
+        and.push({
+          OR: [
+            { expYears: { in: accepted } },
+            {
+              AND: [
+                { employmentType: { in: [...EARLY_CAREER_EMPLOYMENT_TYPES] } },
+                { OR: [{ expYears: null }, { expYears: { in: accepted } }] },
+              ],
+            },
+          ],
+        });
+      }
     }
 
     const [count, jobs] = await prisma.$transaction([

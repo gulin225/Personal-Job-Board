@@ -273,17 +273,17 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
           value={filters.maxExperience}
           onChange={(e) => setFilters({ ...filters, maxExperience: e.target.value })}
           className={`border rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none cursor-pointer transition-colors ${
-            filters.maxExperience
+            filters.maxExperience && filters.maxExperience !== ''
               ? 'bg-rose-500/10 border-rose-500/40 text-rose-400 font-semibold'
               : 'bg-background border-border text-foreground'
           }`}
         >
-          <option value="">Any Experience Level</option>
-          <option value="0">Entry Level (0–2 Years)</option>
+          <option value="">Early Career (0–4 Yrs, No Senior)</option>
+          <option value="0">Entry Level Only (0–2 Yrs)</option>
           <option value="2">Up to 2 Years</option>
           <option value="3">Up to 3 Years</option>
           <option value="4">Up to 4 Years</option>
-          <option value="5">Under 5 Years</option>
+          <option value="all">Include Senior & 5+ Yr Roles</option>
         </select>
 
         {/* Quick Location Pills */}
