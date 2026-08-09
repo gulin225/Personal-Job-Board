@@ -1,0 +1,886 @@
+You are acting as a senior full-stack engineer performing a final production-readiness review of my Personal Job Board project.
+
+This project was primarily built by Google Antigravity. I now want you to inspect the entire repository, understand what has been implemented, identify anything incomplete, broken, insecure, inconsistent, or poorly designed, and then fix the issues you can safely fix.
+
+The project is intended to be a personal engineering job board for an Electrical and Computer Engineering student. It should collect and organize EE, CE, SWE, embedded, firmware, hardware, FPGA, semiconductor, robotics, controls, systems, test/validation, RF, PCB, cybersecurity, data/ML, and related internship / co-op / new-grad / entry-level jobs.
+
+The application is intended to deploy on Vercel.
+
+Do NOT rewrite the whole application unless absolutely necessary. Preserve working architecture and features where possible. Focus on correctness, reliability, security, deployment readiness, maintainability, and user experience.
+
+Start by inspecting the repository before making changes.
+
+==================================================
+PHASE 1 — UNDERSTAND THE PROJECT
+==================================================
+
+Inspect:
+
+- package.json
+- package-lock.json / pnpm-lock.yaml / yarn.lock
+- Next.js configuration
+- TypeScript configuration
+- Tailwind configuration
+- database schema
+- migrations
+- API routes
+- server actions
+- cron endpoints
+- job-provider integrations
+- environment variable handling
+- authentication
+- middleware
+- README
+- VERCEL_SETUP.md
+- JOB_SOURCES.md
+- ARCHITECTURE.md
+- .env.example
+- .gitignore
+- vercel.json if present
+- test configuration
+- all major frontend pages/components
+
+First give yourself an internal understanding of:
+
+1. What stack is being used
+2. How jobs are fetched
+3. How jobs are stored
+4. How jobs are normalized
+5. How jobs are deduplicated
+6. How categories are assigned
+7. How relevance scores are calculated
+8. How automatic refresh works
+9. How authentication works
+10. How saved jobs/applications are stored
+11. How deployment to Vercel is intended to work
+
+Do not assume documentation is correct. Verify against the actual code.
+
+==================================================
+PHASE 2 — RUN THE PROJECT CHECKS
+==================================================
+
+Run the appropriate commands for this repository.
+
+At minimum, attempt:
+
+- dependency installation if needed
+- lint
+- TypeScript typecheck
+- unit/integration tests
+- production build
+
+Use the package manager already used by the repository.
+
+Examples only:
+
+npm install
+npm run lint
+npm run typecheck
+npm test
+npm run build
+
+Do not blindly use these commands if package.json defines different scripts.
+
+Fix errors when reasonably safe.
+
+After every meaningful fix, rerun the relevant validation.
+
+The final project should ideally complete a production build successfully.
+
+==================================================
+PHASE 3 — GIT / REPOSITORY HYGIENE
+==================================================
+
+Check repository hygiene carefully.
+
+Verify that .gitignore excludes things that should not be committed, including where appropriate:
+
+- node_modules
+- .next
+- .vercel
+- .env
+- .env.local
+- database temp files
+- logs
+- OS/editor artifacts
+- build outputs
+- credentials/secrets
+
+IMPORTANT:
+
+Search the repository for accidentally committed secrets.
+
+Look for patterns resembling:
+
+- API keys
+- database connection strings
+- auth secrets
+- tokens
+- passwords
+- private keys
+- cron secrets
+- Vercel tokens
+
+Do not print real secrets into your final response.
+
+If secrets appear to be committed, clearly flag the issue and explain that they should be rotated.
+
+Also verify that node_modules is NOT tracked by Git.
+
+==================================================
+PHASE 4 — DATABASE REVIEW
+==================================================
+
+Inspect the database architecture.
+
+Verify that:
+
+- schemas match actual application usage
+- migrations are valid
+- relationships make sense
+- timestamps are handled correctly
+- postedAt and discoveredAt are separate
+- jobs can be marked active/inactive
+- application statuses work
+- saved/hidden/applied state works
+- provider refresh status can be tracked
+- duplicates are prevented or minimized
+- useful indexes exist
+
+Check indexes for common filters such as:
+
+- postedAt
+- discoveredAt
+- company
+- category
+- employmentType
+- workArrangement
+- active
+- relevanceScore
+
+Avoid unnecessary database complexity.
+
+==================================================
+PHASE 5 — JOB INGESTION / PROVIDERS
+==================================================
+
+This is one of the most important sections.
+
+Review every job source/provider.
+
+For each provider verify:
+
+- endpoint is legitimate
+- endpoint is actually public
+- parser matches current returned fields
+- network errors are handled
+- malformed responses are handled
+- timeout behavior is reasonable
+- one failing provider does not break the entire refresh
+- jobs are normalized into the common Job model
+- URLs are validated
+- posting dates are parsed correctly
+- duplicate jobs are handled
+- source attribution is retained
+
+Do not invent APIs.
+
+If a provider relies on an undocumented or clearly unreliable API, flag it.
+
+Prefer legitimate public ATS feeds such as Greenhouse, Lever, Ashby, or documented/public career endpoints where appropriate.
+
+Do not bypass:
+
+- CAPTCHAs
+- authentication
+- anti-bot systems
+- access controls
+
+Do not introduce aggressive scraping.
+
+==================================================
+PHASE 6 — JOB NORMALIZATION
+==================================================
+
+Review normalization logic carefully.
+
+Verify fields such as:
+
+- externalId
+- requisitionId
+- company
+- title
+- location
+- category
+- employmentType
+- workArrangement
+- source
+- sourceUrl
+- applyUrl
+- description
+- qualifications
+- skills
+- salary
+- postedAt
+- discoveredAt
+- expiresAt
+- relevanceScore
+- active
+
+Check that missing data does not crash ingestion.
+
+Ensure the UI does not display fake/default information that implies a source supplied something it did not.
+
+==================================================
+PHASE 7 — DEDUPLICATION
+==================================================
+
+Review duplicate detection.
+
+The system should avoid displaying the same job repeatedly when it appears from multiple sources.
+
+Check use of combinations such as:
+
+- company
+- external job ID
+- requisition ID
+- canonical URL
+- title
+- location
+
+Make sure deduplication does not accidentally merge clearly different jobs.
+
+Add tests if this area has weak coverage.
+
+==================================================
+PHASE 8 — DATE HANDLING
+==================================================
+
+Review date logic throughout the app.
+
+Verify:
+
+- date posted is not confused with date discovered
+- sorting by newest works
+- timezone conversion is reasonable
+- invalid dates fail safely
+- date filters work
+
+Test:
+
+- last 24 hours
+- last 3 days
+- last 7 days
+- last 14 days
+- last 30 days
+
+Check edge cases near midnight and UTC boundaries where practical.
+
+==================================================
+PHASE 9 — CATEGORY DETECTION
+==================================================
+
+Review job classification.
+
+Important categories include:
+
+- Electrical Engineering
+- Computer Engineering
+- Software Engineering
+- Embedded Systems
+- Firmware
+- Hardware
+- FPGA
+- ASIC / VLSI
+- Semiconductor
+- Robotics
+- Controls
+- Systems
+- Test / Validation
+- RF
+- PCB / Electronics
+- Cybersecurity
+- Data / ML
+- Other Engineering
+
+Check ambiguous titles such as:
+
+- Systems Engineer
+- Hardware Systems Engineer
+- Embedded Software Engineer
+- Design Verification Engineer
+- Silicon Engineer
+- Validation Engineer
+- Controls Engineer
+
+Avoid simplistic substring rules where they cause obvious misclassification.
+
+==================================================
+PHASE 10 — RELEVANCE SCORING
+==================================================
+
+Review relevance scoring.
+
+This project is intended for an Electrical and Computer Engineering student looking mainly for internships, co-ops, new-grad, and entry-level opportunities.
+
+Positive indicators may include:
+
+- electrical engineering
+- computer engineering
+- software engineering
+- embedded
+- firmware
+- hardware
+- FPGA
+- RTL
+- ASIC
+- VLSI
+- Verilog
+- SystemVerilog
+- VHDL
+- C
+- C++
+- Python
+- Linux
+- ARM
+- STM32
+- RTOS
+- robotics
+- controls
+- computer architecture
+- semiconductor
+- signal processing
+- PCB
+- test engineering
+- validation
+
+Prefer:
+
+- internship
+- co-op
+- new grad
+- entry level
+- 0–2 years experience
+
+Penalize obvious senior roles such as:
+
+- senior
+- staff
+- principal
+- lead
+- manager
+- director
+
+But avoid false negatives where the word "lead" is used in a non-seniority context.
+
+Check whether the scoring logic is understandable and easy to modify.
+
+Add or improve tests if appropriate.
+
+==================================================
+PHASE 11 — SKILL EXTRACTION
+==================================================
+
+Review deterministic technical skill extraction.
+
+Check keywords such as:
+
+- C
+- C++
+- Python
+- Java
+- JavaScript
+- TypeScript
+- React
+- Linux
+- Git
+- MATLAB
+- Simulink
+- Verilog
+- SystemVerilog
+- VHDL
+- FPGA
+- ASIC
+- PCB
+- Altium
+- Cadence
+- ARM
+- STM32
+- RTOS
+- Embedded Linux
+- ROS
+- AWS
+- Azure
+
+Be particularly careful with short tokens such as:
+
+C
+R
+Go
+
+Avoid obvious false matches inside unrelated words.
+
+==================================================
+PHASE 12 — SEARCH / FILTERING / SORTING
+==================================================
+
+Verify the actual app behavior for:
+
+Search:
+- title
+- company
+- description
+- skills
+
+Sorting:
+- newest posted
+- oldest posted
+- recently discovered
+- company
+- title
+- location
+- relevance
+- salary if supported
+
+Filtering:
+- category
+- employment type
+- work arrangement
+- location
+- company
+- date posted
+- remote
+
+Verify that combining filters works correctly.
+
+Look for URL-state or query-state bugs.
+
+Make sure clearing filters works.
+
+==================================================
+PHASE 13 — PERSONAL WORKFLOW FEATURES
+==================================================
+
+Test or inspect:
+
+- Save job
+- Unsave job
+- Hide job
+- Restore hidden job
+- Mark applied
+- Interested
+- Saved
+- Applied
+- Interview
+- Offer
+- Rejected
+- Not Interested
+
+Review the Applications page.
+
+Verify application records support:
+
+- company
+- job title
+- URL
+- applied date
+- status
+- notes
+- interview date
+- follow-up date
+
+Check for obvious state synchronization problems.
+
+==================================================
+PHASE 14 — AUTHENTICATION / AUTHORIZATION
+==================================================
+
+Review authentication thoroughly.
+
+Personal/admin data should not accidentally be public.
+
+Check that sensitive features such as:
+
+- applications
+- saved jobs
+- admin
+- refresh logs
+- settings
+- manual refresh
+
+are properly protected.
+
+Check both UI access AND server/API access.
+
+Do not rely only on hiding a button.
+
+Confirm unauthorized requests are rejected server-side.
+
+==================================================
+PHASE 15 — SECURITY AUDIT
+==================================================
+
+Perform a practical security review.
+
+Check for:
+
+- leaked environment variables
+- unsafe NEXT_PUBLIC_ usage
+- raw HTML rendering
+- XSS risks from job descriptions
+- unsafe redirects
+- SSRF
+- arbitrary remote fetching
+- SQL injection
+- unsafe ORM usage
+- open cron endpoint
+- unprotected admin API
+- missing input validation
+- dangerous URL handling
+- insecure authentication assumptions
+
+If dangerouslySetInnerHTML is used, inspect whether third-party content is sanitized.
+
+Cron/manual refresh endpoints should be protected.
+
+Do not expose database credentials or API keys client-side.
+
+==================================================
+PHASE 16 — CRON / AUTOMATIC REFRESH
+==================================================
+
+Review the automatic refresh implementation.
+
+Verify:
+
+- Vercel cron configuration is valid
+- the route exists
+- the endpoint is protected
+- failures are logged
+- retries/failure behavior are sensible
+- one provider failure does not kill the whole refresh
+- duplicate data is not created every run
+- old jobs can be marked inactive
+- refresh timestamps are recorded
+
+Check whether the configured refresh frequency is compatible with the expected Vercel plan.
+
+If the current cron schedule may not work on a free Vercel plan, clearly document that.
+
+==================================================
+PHASE 17 — VERCEL DEPLOYMENT READINESS
+==================================================
+
+Audit deployment readiness.
+
+Verify:
+
+- npm/pnpm build succeeds
+- framework is detected correctly
+- runtime assumptions work on Vercel
+- no code depends on a persistent local filesystem
+- database connection works with serverless architecture
+- environment variables are documented
+- server-only code does not leak to client bundles
+- Node-only APIs are not accidentally placed in Edge Runtime routes
+- cron config is valid
+- database migrations have a documented deployment workflow
+
+Review VERCEL_SETUP.md against the actual code.
+
+Fix documentation if it is wrong.
+
+==================================================
+PHASE 18 — ENVIRONMENT VARIABLES
+==================================================
+
+Compare:
+
+- .env.example
+- README
+- VERCEL_SETUP.md
+- actual process.env usage
+
+Every required environment variable should be documented.
+
+Remove documentation for environment variables that are no longer used.
+
+Clearly distinguish:
+
+- required
+- optional
+- development-only
+- production-only
+
+Do not put real credentials in .env.example.
+
+==================================================
+PHASE 19 — UI / UX REVIEW
+==================================================
+
+Inspect the major user flows.
+
+Look for:
+
+- broken responsive layouts
+- overflow
+- unreadable mobile tables
+- inaccessible controls
+- buttons without states
+- confusing labels
+- missing loading states
+- missing error states
+- poor empty states
+- inconsistent spacing
+- duplicate UI
+- hydration problems
+- console errors
+
+Check both light and dark mode if supported.
+
+Make sure table/card switching works if implemented.
+
+==================================================
+PHASE 20 — ACCESSIBILITY
+==================================================
+
+Perform a reasonable accessibility pass.
+
+Check:
+
+- form labels
+- button accessible names
+- keyboard navigation
+- dialog behavior
+- focus states
+- table headers
+- contrast problems
+- semantic HTML
+- icons used without labels
+
+Fix straightforward accessibility problems.
+
+==================================================
+PHASE 21 — PERFORMANCE
+==================================================
+
+Look for major performance issues.
+
+Examples:
+
+- loading entire job database client-side
+- repeated unnecessary API calls
+- N+1 database queries
+- giant client components
+- unnecessary hydration
+- missing pagination
+- expensive sorting in browser
+- fetching huge job descriptions on list pages
+- unbounded queries
+
+Do not prematurely over-optimize.
+
+Fix clearly harmful issues.
+
+==================================================
+PHASE 22 — DEPENDENCIES
+==================================================
+
+Review dependencies.
+
+Identify:
+
+- unused packages
+- duplicate libraries
+- suspicious packages
+- deprecated packages
+- packages included only for trivial functionality
+
+Do not upgrade major dependencies unless necessary because that may introduce new instability.
+
+Fix clear dependency problems safely.
+
+==================================================
+PHASE 23 — TEST COVERAGE
+==================================================
+
+Prioritize tests for:
+
+- normalization
+- deduplication
+- relevance scoring
+- category detection
+- skill extraction
+- date parsing
+- employment type detection
+- provider parsing
+
+Do not attempt to achieve arbitrary 100% test coverage.
+
+Focus on important business logic.
+
+==================================================
+PHASE 24 — DEMO DATA
+==================================================
+
+If demo/seed jobs exist, verify they are clearly marked as demo data.
+
+Ensure production does not accidentally present fake jobs as real active postings.
+
+There should be a clear way to disable seed/demo data.
+
+==================================================
+PHASE 25 — DOCUMENTATION REVIEW
+==================================================
+
+Check:
+
+README.md
+VERCEL_SETUP.md
+JOB_SOURCES.md
+ARCHITECTURE.md
+
+Ensure documentation matches the final application.
+
+Correct stale instructions.
+
+Someone should be able to clone the repo and understand:
+
+1. How to install dependencies
+2. How to configure environment variables
+3. How to create/connect the database
+4. How to run migrations
+5. How to seed data if desired
+6. How to run locally
+7. How to test
+8. How to build
+9. How job ingestion works
+10. How cron works
+11. How to deploy to Vercel
+12. How to add another job provider
+
+==================================================
+PHASE 26 — FINAL CLEANUP
+==================================================
+
+Before finishing:
+
+- remove obvious dead code
+- remove temporary debug logging
+- remove commented-out experiments where appropriate
+- fix obvious TODOs that block functionality
+- ensure formatting is consistent
+- ensure imports are clean
+- ensure no temporary credentials exist
+- ensure no giant generated directories are tracked
+
+Do not remove useful comments or documentation just for cleanliness.
+
+==================================================
+PHASE 27 — FINAL VERIFICATION
+==================================================
+
+After fixes, rerun the relevant checks.
+
+Ideally the final verification should include:
+
+- lint
+- typecheck
+- tests
+- production build
+
+If possible, also launch the app locally and test critical flows.
+
+Do not claim something passed if you did not actually run it.
+
+==================================================
+FINAL REPORT
+==================================================
+
+When finished, provide a concise but thorough report with these sections:
+
+# Final Review Summary
+
+Give an overall status:
+
+- Ready for deployment
+- Ready with minor caveats
+- Not ready for deployment
+
+# What I Verified
+
+List the major areas successfully checked.
+
+# Problems Found
+
+For each meaningful problem include:
+
+- severity: Critical / High / Medium / Low
+- affected files
+- what was wrong
+- why it mattered
+
+# Fixes Made
+
+Explain the changes you actually made.
+
+# Remaining Issues
+
+List anything you intentionally did not fix and why.
+
+# Security Findings
+
+Include any important security findings.
+
+Do NOT print secret values.
+
+# Job Source Status
+
+For each implemented provider state whether it appears:
+
+- working
+- partially working
+- unverified
+- broken
+
+# Vercel Readiness
+
+State whether this project should deploy successfully on Vercel and identify any required configuration.
+
+# Environment Variables
+
+List the names of required variables only, not their secret values.
+
+# Validation Results
+
+Report the actual result of:
+
+- lint
+- typecheck
+- tests
+- build
+
+# Manual Steps I Still Need To Do
+
+Give me a short numbered list of things that require my own accounts or credentials, such as:
+
+- creating the database
+- adding Vercel environment variables
+- connecting GitHub
+- configuring authentication provider credentials
+
+# Deployment Recommendation
+
+Tell me whether you recommend that I deploy now.
+
+IMPORTANT RULES:
+
+- Inspect first, edit second.
+- Do not pretend code works without testing it.
+- Do not invent APIs or credentials.
+- Do not delete working features just because you would have architected them differently.
+- Prefer small, safe fixes over broad rewrites.
+- Protect secrets.
+- Keep the project Vercel-compatible.
+- Keep this practical for a personal project.
