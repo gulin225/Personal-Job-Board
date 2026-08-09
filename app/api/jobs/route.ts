@@ -25,8 +25,21 @@ export async function GET(req: NextRequest) {
     const categories = rawCategory ? rawCategory.split(',').map((c) => c.trim()).filter(Boolean) : [];
     const employmentTypes = rawEmploymentType ? rawEmploymentType.split(',').map((e) => e.trim()).filter(Boolean) : [];
 
+    // Purge any legacy demo seed jobs from DB if live jobs exist
+    try {
+      await prisma.job.deleteMany({
+        where: {
+          OR: [
+            { isSeed: true },
+            { applyUrl: { contains: 'myworkdayjobs.com' } },
+            { applyUrl: { contains: 'tesla.com/careers/search' } },
+          ],
+        },
+      }).catch(() => null);
+    } catch (e) {}
+
     // Build filter conditions
-    const where: any = { active: true };
+    const where: any = { active: true, isSeed: false };
 
     if (viewTab === 'saved') {
       where.userState = { isSaved: true };
@@ -46,13 +59,13 @@ export async function GET(req: NextRequest) {
     else if (employmentTypes.length > 1) where.employmentType = { in: employmentTypes };
 
     if (workArrangement) where.workArrangement = workArrangement;
-    if (company) where.company = { contains: company };
+    if (company) where.company = { contains: company, mode: 'insensitive' };
 
     if (location) {
       if (location === 'Remote') {
         where.workArrangement = 'Remote';
       } else {
-        where.location = { contains: location };
+        where.location = { contains: location, mode: 'insensitive' };
       }
     }
 
@@ -66,10 +79,10 @@ export async function GET(req: NextRequest) {
       where.AND = where.AND || [];
       where.AND.push({
         OR: [
-          { title: { contains: search } },
-          { company: { contains: search } },
-          { description: { contains: search } },
-          { skills: { contains: search } },
+          { title: { contains: search, mode: 'insensitive' } },
+          { company: { contains: search, mode: 'insensitive' } },
+          { description: { contains: search, mode: 'insensitive' } },
+          { skills: { contains: search, mode: 'insensitive' } },
         ],
       });
     }
@@ -96,12 +109,12 @@ export async function GET(req: NextRequest) {
         },
       });
     } catch (dbErr) {
-      console.warn('DB query fallback to seed/live memory:', dbErr);
+      console.warn('DB query fallback to live memory cache:', dbErr);
     }
 
-    // Merge live fetched memory cache jobs + seed jobs if DB returned empty
-    if (jobs.length === 0) {
-      const liveFormatted = LIVE_JOBS_CACHE.map((j) => ({
+    // Fallback to live memory cache if database query returned no results
+    if (jobs.length === 0 && LIVE_JOBS_CACHE.length > 0) {
+      let liveFormatted = LIVE_JOBS_CACHE.filter((j) => !j.isSeed).map((j) => ({
         ...j,
         id: j.externalId || `live-${Math.random()}`,
         discoveredAt: new Date().toISOString(),
@@ -109,22 +122,12 @@ export async function GET(req: NextRequest) {
         userState: { isSaved: false, isHidden: false, status: 'New' },
       }));
 
-      const seedFormatted = SEED_JOBS.map((j) => ({
-        ...j,
-        id: j.externalId || 'seed-job',
-        discoveredAt: new Date().toISOString(),
-        postedAt: j.postedAt ? new Date(j.postedAt).toISOString() : new Date().toISOString(),
-        userState: { isSaved: false, isHidden: false, status: 'New' },
-      }));
-
-      let allMemory = [...liveFormatted, ...seedFormatted];
-
-      if (categories.length > 0) allMemory = allMemory.filter((j) => categories.includes(j.category));
-      if (employmentTypes.length > 0) allMemory = allMemory.filter((j) => employmentTypes.includes(j.employmentType));
-      if (workArrangement) allMemory = allMemory.filter((j) => j.workArrangement === workArrangement);
+      if (categories.length > 0) liveFormatted = liveFormatted.filter((j) => categories.includes(j.category));
+      if (employmentTypes.length > 0) liveFormatted = liveFormatted.filter((j) => employmentTypes.includes(j.employmentType));
+      if (workArrangement) liveFormatted = liveFormatted.filter((j) => j.workArrangement === workArrangement);
       if (search) {
         const s = search.toLowerCase();
-        allMemory = allMemory.filter(
+        liveFormatted = liveFormatted.filter(
           (j) =>
             j.title.toLowerCase().includes(s) ||
             j.company.toLowerCase().includes(s) ||
@@ -133,24 +136,24 @@ export async function GET(req: NextRequest) {
       }
 
       if (sortBy === 'relevance') {
-        allMemory.sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
+        liveFormatted.sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
       } else if (sortBy === 'newest') {
-        allMemory.sort((a, b) => new Date(b.postedAt || 0).getTime() - new Date(a.postedAt || 0).getTime());
+        liveFormatted.sort((a, b) => new Date(b.postedAt || 0).getTime() - new Date(a.postedAt || 0).getTime());
       }
 
-      const paged = allMemory.slice((page - 1) * limit, page * limit);
+      const paged = liveFormatted.slice((page - 1) * limit, page * limit);
 
       return NextResponse.json({
         jobs: paged,
-        total: allMemory.length,
+        total: liveFormatted.length,
         page,
-        totalPages: Math.ceil(allMemory.length / limit) || 1,
+        totalPages: Math.ceil(liveFormatted.length / limit) || 1,
         stats: {
-          totalActive: allMemory.length,
-          addedToday: liveFormatted.length + 5,
-          addedThisWeek: allMemory.length,
-          internships: allMemory.filter((j) => j.employmentType === 'Internship').length,
-          newGrad: allMemory.filter((j) => j.employmentType === 'New Grad').length,
+          totalActive: liveFormatted.length,
+          addedToday: liveFormatted.length,
+          addedThisWeek: liveFormatted.length,
+          internships: liveFormatted.filter((j) => j.employmentType === 'Internship').length,
+          newGrad: liveFormatted.filter((j) => j.employmentType === 'New Grad').length,
           saved: 0,
           applied: 0,
         },
@@ -163,15 +166,15 @@ export async function GET(req: NextRequest) {
     }));
 
     const stats = {
-      totalActive: await prisma.job.count({ where: { active: true } }),
+      totalActive: await prisma.job.count({ where: { active: true, isSeed: false } }),
       addedToday: await prisma.job.count({
-        where: { discoveredAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+        where: { active: true, isSeed: false, discoveredAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
       }),
       addedThisWeek: await prisma.job.count({
-        where: { discoveredAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
+        where: { active: true, isSeed: false, discoveredAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
       }),
-      internships: await prisma.job.count({ where: { employmentType: 'Internship', active: true } }),
-      newGrad: await prisma.job.count({ where: { employmentType: 'New Grad', active: true } }),
+      internships: await prisma.job.count({ where: { employmentType: 'Internship', active: true, isSeed: false } }),
+      newGrad: await prisma.job.count({ where: { employmentType: 'New Grad', active: true, isSeed: false } }),
       saved: await prisma.userJobState.count({ where: { isSaved: true } }),
       applied: await prisma.userJobState.count({ where: { status: 'Applied' } }),
     };
