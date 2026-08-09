@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Search, LayoutGrid, Table as TableIcon, Filter, X, Check, ChevronDown } from 'lucide-react';
 import { CATEGORIES } from '@/lib/jobs/relevance';
 
@@ -23,6 +23,7 @@ interface FilterBarProps {
 export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset }: FilterBarProps) {
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
   const [showEmploymentDropdown, setShowEmploymentDropdown] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const availableEmploymentTypes = ['Internship', 'Co-op', 'New Grad', 'Entry Level', 'Full Time'];
   const workArrangements = ['Remote', 'Hybrid', 'On-site'];
@@ -39,6 +40,18 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
     { label: 'California', value: 'CA' },
     { label: 'Remote', value: 'Remote' },
   ];
+
+  // Close popovers on click outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setShowCategoryDropdown(false);
+        setShowEmploymentDropdown(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const toggleCategory = (cat: string) => {
     const current = filters.categories || [];
@@ -61,7 +74,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
     filters.datePostedDays;
 
   return (
-    <div className="glass-panel p-4 rounded-xl border border-border mb-6 space-y-4">
+    <div ref={containerRef} className="glass-panel p-4 rounded-xl border border-border mb-6 space-y-4 relative z-50 overflow-visible">
       {/* Top row: Search input, Sort, View Toggle */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="relative flex-1">
@@ -125,14 +138,14 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
       </div>
 
       {/* Filter Options Row */}
-      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/60">
+      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/60 relative z-50">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold uppercase tracking-wider mr-1">
           <Filter className="w-3.5 h-3.5 text-blue-500" />
           <span>Filters:</span>
         </div>
 
         {/* Multi-Select Category Dropdown */}
-        <div className="relative">
+        <div className="relative z-50">
           <button
             onClick={() => {
               setShowCategoryDropdown(!showCategoryDropdown);
@@ -149,8 +162,8 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
           </button>
 
           {showCategoryDropdown && (
-            <div className="absolute left-0 top-full mt-1.5 w-64 max-h-72 overflow-y-auto bg-card border border-border rounded-xl shadow-2xl p-2 z-50 animate-in fade-in">
-              <div className="text-[11px] font-bold text-muted-foreground px-2 py-1 uppercase tracking-wider border-b border-border mb-1">
+            <div className="absolute left-0 top-full mt-2 w-64 max-h-72 overflow-y-auto bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl p-2 z-[9999] animate-in fade-in">
+              <div className="text-[11px] font-bold text-muted-foreground px-2 py-1 uppercase tracking-wider border-b border-slate-800 mb-1">
                 Multi-Select Categories
               </div>
               {CATEGORIES.map((cat) => {
@@ -161,8 +174,8 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
                     onClick={() => toggleCategory(cat)}
                     className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left ${
                       isSelected
-                        ? 'bg-blue-600/10 text-blue-400 font-semibold'
-                        : 'text-foreground hover:bg-muted'
+                        ? 'bg-blue-600/20 text-blue-400 font-semibold'
+                        : 'text-foreground hover:bg-slate-800'
                     }`}
                   >
                     <span>{cat}</span>
@@ -175,7 +188,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
         </div>
 
         {/* Multi-Select Employment Type Dropdown */}
-        <div className="relative">
+        <div className="relative z-50">
           <button
             onClick={() => {
               setShowEmploymentDropdown(!showEmploymentDropdown);
@@ -192,8 +205,8 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
           </button>
 
           {showEmploymentDropdown && (
-            <div className="absolute left-0 top-full mt-1.5 w-56 bg-card border border-border rounded-xl shadow-2xl p-2 z-50 animate-in fade-in">
-              <div className="text-[11px] font-bold text-muted-foreground px-2 py-1 uppercase tracking-wider border-b border-border mb-1">
+            <div className="absolute left-0 top-full mt-2 w-56 bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl p-2 z-[9999] animate-in fade-in">
+              <div className="text-[11px] font-bold text-muted-foreground px-2 py-1 uppercase tracking-wider border-b border-slate-800 mb-1">
                 Multi-Select Job Types
               </div>
               {availableEmploymentTypes.map((type) => {
@@ -204,8 +217,8 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
                     onClick={() => toggleEmploymentType(type)}
                     className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left ${
                       isSelected
-                        ? 'bg-purple-500/10 text-purple-400 font-semibold'
-                        : 'text-foreground hover:bg-muted'
+                        ? 'bg-purple-500/20 text-purple-400 font-semibold'
+                        : 'text-foreground hover:bg-slate-800'
                     }`}
                   >
                     <span>{type}</span>
@@ -279,7 +292,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
 
       {/* Selected Filter Tags Pills */}
       {(filters.categories.length > 0 || filters.employmentTypes.length > 0) && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-2">
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border/40">
           <span className="text-[11px] text-muted-foreground font-semibold">Active Tags:</span>
           {filters.categories.map((cat) => (
             <span
