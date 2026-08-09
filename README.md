@@ -1,75 +1,51 @@
-# ECE Personal Engineering Job Board
+# Personal Engineering Job Board
 
-A polished, production-ready **Personal Engineering Job Board & Opportunity Command Center** tailored for Electrical and Computer Engineering (ECE) students to discover, track, and apply for internships, co-ops, new-grad, and early-career opportunities.
+A private Next.js dashboard for discovering and tracking early-career electrical, computer, software, embedded, firmware, hardware, FPGA, robotics, controls, systems, validation, RF, cybersecurity, and data/ML roles.
 
-## Key Features
+## Stack
 
-- **Automatic Job Discovery**: Periodically fetches real job postings from public ATS APIs (Greenhouse, Lever, Ashby, and curated ECE feeds).
-- **ECE Relevance Scoring Engine**: Algorithms tailor match scores based on key ECE skills (Verilog, SystemVerilog, FPGA, C/C++, Embedded, RTL, ASIC, PCB, ROS, ARM, RTOS) while penalizing 5+ yr senior/manager positions.
-- **Filtering & Search**: Filter by 18 engineering categories, employment types (Internship, Co-op, New Grad, Entry Level), work arrangement (Remote, Hybrid, On-site), location, date posted, and keyword search.
-- **Table & Card Views**: Switch seamlessly between Card View and high-density Table View (persisted in preferences).
-- **Student Workflows**: Application Tracker (`/applications`), Saved Bookmarks (`/saved`), Hidden Jobs (`/hidden`), and direct company application links.
-- **Sync & Health Dashboard**: View sync logs, crawler health, rate limits, and run manual refresh syncs (`/admin/sync`).
-- **Dark / Light Theme**: Premium Linear/Vercel-inspired UI aesthetic.
+- Next.js 16 App Router, React 19, TypeScript, Tailwind CSS
+- Prisma with PostgreSQL
+- Public Greenhouse, Lever, and Ashby job-board APIs
+- Vitest for deterministic business-logic tests
+- Vercel Cron for daily refreshes
 
-## Tech Stack
+The production build uses Next.js's webpack builder for compatibility with synced Windows workspaces; this is supported on Vercel.
 
-- **Framework**: Next.js 14 (App Router) & TypeScript
-- **Styling**: Tailwind CSS & Lucide Icons
-- **Database**: Prisma ORM (SQLite for local dev, PostgreSQL for production on Vercel)
-- **Scheduling**: Vercel Cron (`/api/cron/refresh`)
-- **Testing**: Vitest unit testing suite
+## Local setup
 
----
+Requirements: Node.js 20+ and a PostgreSQL database.
 
-## Local Development Setup
+Windows ARM64 users should run an x64 Node.js build for Prisma compatibility.
 
-### Prerequisites
+```bash
+npm ci
+copy .env.example .env
+npm run db:migrate
+npm run dev
+```
 
-- Node.js v18+ or v20+ / v24+
-- npm or pnpm / yarn
-- Git
+Open `http://localhost:3000` and sign in with `ADMIN_SECRET`. Authentication is bypassed only in development when `ADMIN_SECRET` is absent; production fails closed.
 
-### Quick Start
+Optional demo records are explicitly marked with `isSeed=true` and are never returned by the live jobs API:
 
-1. **Clone Repository**:
-   ```bash
-   git clone https://github.com/gulin225/Personal-Job-Board.git
-   cd Personal-Job-Board
-   ```
+```bash
+npm run db:seed
+```
 
-2. **Install Dependencies**:
-   ```bash
-   npm install
-   ```
+## Validation
 
-3. **Configure Environment Variables**:
-   Copy `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
-4. **Initialize Database & Seed Sample Jobs**:
-   ```bash
-   npx prisma db push
-   npm run db:seed
-   ```
+## How ingestion works
 
-5. **Run Development Server**:
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
+`GET /api/cron/refresh` accepts Vercel's `Authorization: Bearer <CRON_SECRET>` header. An authenticated user can run the same refresh with `POST`. Verified ATS adapters normalize postings, extract deterministic skills, classify and score them, discard clearly irrelevant roles, deduplicate them, upsert current jobs, deactivate postings missing from a successful company feed, and store per-provider logs.
 
-6. **Run Unit Tests**:
-   ```bash
-   npm test
-   ```
+Provider failures are isolated and recorded as a partial refresh. Job descriptions are stored and rendered as text, not injected HTML.
 
----
-
-## Documentation
-
-- [VERCEL_SETUP.md](file:///c:/Users/gguli/OneDrive/Documents/GitHub/Personal-Job-Board/VERCEL_SETUP.md): Step-by-step deployment guide for Vercel & Neon PostgreSQL.
-- [JOB_SOURCES.md](file:///c:/Users/gguli/OneDrive/Documents/GitHub/Personal-Job-Board/JOB_SOURCES.md): Supported ATS providers, API patterns, and adding new companies.
-- [ARCHITECTURE.md](file:///c:/Users/gguli/OneDrive/Documents/GitHub/Personal-Job-Board/ARCHITECTURE.md): Full system architecture and data flow diagrams.
+See [VERCEL_SETUP.md](./VERCEL_SETUP.md), [JOB_SOURCES.md](./JOB_SOURCES.md), and [ARCHITECTURE.md](./ARCHITECTURE.md).

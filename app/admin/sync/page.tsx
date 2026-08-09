@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, CheckCircle2, AlertTriangle, Clock, Play, Server } from 'lucide-react';
+import { RefreshCw, CheckCircle2, Play, Server } from 'lucide-react';
 
 export default function SyncAdminPage() {
   const [data, setData] = useState<any>(null);
@@ -100,7 +100,7 @@ export default function SyncAdminPage() {
         </div>
         <div className="glass-panel p-4 rounded-xl border border-border">
           <span className="text-xs text-muted-foreground font-medium block">Vercel Cron Schedule</span>
-          <span className="text-sm font-bold text-emerald-500 mt-1 block">Every 6 Hours (0 */6 * * *)</span>
+          <span className="text-sm font-bold text-emerald-500 mt-1 block">Daily at 00:00 UTC (0 0 * * *)</span>
         </div>
         <div className="glass-panel p-4 rounded-xl border border-border">
           <span className="text-xs text-muted-foreground font-medium block">Monitored Companies</span>

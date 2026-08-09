@@ -2,6 +2,8 @@ import { BaseJobProvider } from './base';
 import { NormalizedJob, ProviderResult } from '../types';
 import { extractSkills, detectGraduationYear, detectExperienceYears } from '../skills';
 import { detectCategory, detectEmploymentType, calculateRelevanceScore } from '../relevance';
+import { fetchProviderJson } from './utils';
+import { parseSafeDate, requireHttpsUrl, stripHtml } from '../validation';
 
 export class AshbyProvider implements BaseJobProvider {
   name = 'Ashby';
@@ -9,27 +11,23 @@ export class AshbyProvider implements BaseJobProvider {
   async fetchJobs(companySlug: string, companyName: string): Promise<ProviderResult> {
     try {
       const url = `https://api.ashbyhq.com/posting-api/job-board/${companySlug}`;
-      const response = await fetch(url, {
-        headers: { 'Accept': 'application/json' },
-        next: { revalidate: 3600 }
-      });
+      const response = await fetchProviderJson(url);
 
       if (!response.ok) {
-        if (response.status === 404) {
-          return { provider: this.name, company: companyName, status: 'SUCCESS', jobs: [] };
-        }
         throw new Error(`Ashby API responded with HTTP ${response.status}`);
       }
 
       const data = await response.json();
-      const rawJobs = data.jobs || [];
+      if (!data || !Array.isArray(data.jobs)) throw new Error('Ashby returned an invalid response shape');
+      const rawJobs = Array.isArray(data?.jobs) ? data.jobs : [];
       const normalizedJobs: NormalizedJob[] = [];
 
       for (const item of rawJobs) {
-        const title = item.title || '';
-        const description = item.descriptionHtml ? item.descriptionHtml.replace(/<[^>]*>/g, ' ') : (item.department || '');
+        if (!item || item.id === undefined || typeof item.title !== 'string') continue;
+        const title = item.title;
+        const description = item.descriptionHtml ? stripHtml(item.descriptionHtml) : (item.department || '');
         const location = item.locationName || 'Multiple Locations';
-        const applyUrl = item.applyUrl || item.jobUrl || `https://jobs.ashbyhq.com/${companySlug}/${item.id}`;
+        const applyUrl = requireHttpsUrl(item.applyUrl) || requireHttpsUrl(item.jobUrl) || `https://jobs.ashbyhq.com/${companySlug}/${item.id}`;
 
         const category = detectCategory(title, description);
         const employmentType = detectEmploymentType(title, description);
@@ -58,7 +56,7 @@ export class AshbyProvider implements BaseJobProvider {
           source: 'ashby',
           sourceUrl: url,
           applyUrl,
-          postedAt: item.publishedAt ? new Date(item.publishedAt) : new Date(),
+          postedAt: parseSafeDate(item.publishedAt),
           relevanceScore,
           isSeed: false,
         });

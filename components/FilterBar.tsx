@@ -82,6 +82,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
+            aria-label="Search jobs"
             type="text"
             placeholder="Search FPGA, C++, Embedded C, Verilog, NVidia, Hardware intern..."
             value={filters.search}
@@ -90,6 +91,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
           />
           {filters.search && (
             <button
+              aria-label="Clear search"
               onClick={() => setFilters({ ...filters, search: '' })}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
@@ -100,6 +102,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
 
         <div className="flex items-center gap-2">
           <select
+            aria-label="Sort jobs"
             value={filters.sortBy}
             onChange={(e) => setFilters({ ...filters, sortBy: e.target.value })}
             className="bg-background border border-border rounded-lg px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer"
@@ -114,6 +117,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
 
           <div className="flex items-center bg-background border border-border rounded-lg p-0.5">
             <button
+              aria-label="Card view"
               onClick={() => setViewMode('grid')}
               className={`p-1.5 rounded-md text-xs font-medium transition-all ${
                 viewMode === 'grid'
@@ -125,6 +129,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
               <LayoutGrid className="w-4 h-4" />
             </button>
             <button
+              aria-label="Table view"
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded-md text-xs font-medium transition-all ${
                 viewMode === 'table'
@@ -234,6 +239,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
 
         {/* Work Arrangement */}
         <select
+          aria-label="Work arrangement"
           value={filters.workArrangement}
           onChange={(e) => setFilters({ ...filters, workArrangement: e.target.value })}
           className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground focus:outline-none cursor-pointer"
@@ -248,6 +254,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
 
         {/* Date Posted */}
         <select
+          aria-label="Date posted"
           value={filters.datePostedDays}
           onChange={(e) => setFilters({ ...filters, datePostedDays: e.target.value })}
           className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground focus:outline-none cursor-pointer"
@@ -262,6 +269,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
 
         {/* Experience Level */}
         <select
+          aria-label="Maximum experience"
           value={filters.maxExperience}
           onChange={(e) => setFilters({ ...filters, maxExperience: e.target.value })}
           className={`border rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none cursor-pointer transition-colors ${

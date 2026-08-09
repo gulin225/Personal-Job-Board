@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Bookmark, EyeOff, ExternalLink, MapPin, Building2, Calendar, Sparkles, CheckCircle2, DollarSign, Clock, Tag, Award } from 'lucide-react';
+import { Bookmark, EyeOff, ExternalLink, MapPin, Calendar, Sparkles, DollarSign } from 'lucide-react';
 import { getCompanyLogoUrl } from '@/lib/jobs/logo';
 
 export interface JobItem {
@@ -52,8 +52,6 @@ export function JobCard({ job, onSelectJob, onToggleSave, onToggleHide, onUpdate
   const [logoError, setLogoError] = useState(false);
   const isSaved = job.userState?.isSaved ?? false;
   const isHidden = job.userState?.isHidden ?? false;
-  const currentStatus = job.userState?.status || 'New';
-
   const logoUrl = !logoError && job.companyLogo ? job.companyLogo : getCompanyLogoUrl(job.company);
 
   // Calculate early applicant highlight (< 24h)

@@ -69,7 +69,7 @@ export function detectEmploymentType(title: string, description: string): 'Inter
   if (/\bintern(?:ship)?\b/i.test(combined)) return 'Internship';
   if (/\bco-?op\b/i.test(combined)) return 'Co-op';
   if (/\bnew grad(?:uate)?\b|\buniversity hire\b|\b202[567] grad\b/i.test(combined)) return 'New Grad';
-  if (/\bentry[- ]level\b|\bjunior\b|\b0-2 years\b/i.test(combined)) return 'Entry Level';
+  if (/\bentry[- ]level\b|\bjunior\b|\b0\s*[-–—]\s*2 years\b/i.test(combined)) return 'Entry Level';
   return 'Full Time';
 }
 
@@ -148,7 +148,7 @@ export function calculateRelevanceScore(
   }
 
   // Negative signals (Senior, Staff, Principal, Lead, Manager, Director)
-  if (/\b(senior|sr\.|staff|principal|lead|director|manager|head of|vp|5\+ years|8\+ years|10\+ years)\b/.test(title)) {
+  if (/\b(senior|sr\.?|staff|principal|director|manager|head of|vp|team lead|lead (?:software|hardware|firmware|systems?|engineering|developer|architect)|5\+ years|8\+ years|10\+ years)\b/.test(title)) {
     score -= 40;
   } else if (/\b(5\+ years|7\+ years|8\+ years|10\+ years)\b/.test(text)) {
     score -= 20;

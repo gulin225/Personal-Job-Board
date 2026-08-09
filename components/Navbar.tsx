@@ -1,12 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Cpu, Briefcase, Bookmark, EyeOff, RefreshCw, Settings, CheckCircle2 } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Cpu, Briefcase, Bookmark, EyeOff, RefreshCw, Settings, CheckCircle2, LogOut } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  if (pathname === '/login') return null;
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/session', { method: 'DELETE' });
+    router.push('/login');
+    router.refresh();
+  };
 
   const navLinks = [
     { href: '/', label: 'Dashboard', icon: Briefcase },
@@ -59,6 +68,9 @@ export function Navbar() {
 
           <div className="h-4 w-px bg-border mx-1" />
           <ThemeToggle />
+          <button onClick={handleLogout} className="p-2 text-muted-foreground hover:text-foreground" aria-label="Sign out" title="Sign out">
+            <LogOut className="h-4 w-4" />
+          </button>
         </nav>
       </div>
     </header>

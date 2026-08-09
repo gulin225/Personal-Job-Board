@@ -6,33 +6,22 @@ import { FilterBar } from '@/components/FilterBar';
 import { JobCard, JobItem } from '@/components/JobCard';
 import { JobTable } from '@/components/JobTable';
 import { JobDrawer } from '@/components/JobDrawer';
-import { SEED_JOBS } from '@/lib/jobs/seedData';
 import { ChevronLeft, ChevronRight, AlertCircle, Inbox, RefreshCw, Sparkles, CheckCircle2 } from 'lucide-react';
 
-const INITIAL_JOBS: JobItem[] = SEED_JOBS.map((j) => ({
-  ...j,
-  id: j.externalId || 'seed-job',
-  relevanceScore: j.relevanceScore || 85,
-  skills: Array.isArray(j.skills) ? j.skills : [],
-  discoveredAt: new Date().toISOString(),
-  postedAt: j.postedAt ? new Date(j.postedAt).toISOString() : undefined,
-  userState: { isSaved: false, isHidden: false, status: 'New' },
-}));
-
 const INITIAL_STATS = {
-  totalActive: SEED_JOBS.length,
-  addedToday: 5,
-  addedThisWeek: SEED_JOBS.length,
-  internships: SEED_JOBS.filter((j) => j.employmentType === 'Internship').length,
-  newGrad: SEED_JOBS.filter((j) => j.employmentType === 'New Grad').length,
+  totalActive: 0,
+  addedToday: 0,
+  addedThisWeek: 0,
+  internships: 0,
+  newGrad: 0,
   saved: 0,
   applied: 0,
 };
 
 export default function DashboardPage() {
-  const [jobs, setJobs] = useState<JobItem[]>(INITIAL_JOBS);
+  const [jobs, setJobs] = useState<JobItem[]>([]);
   const [stats, setStats] = useState<any>(INITIAL_STATS);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [refreshingLive, setRefreshingLive] = useState(false);
   const [syncToast, setSyncToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +29,7 @@ export default function DashboardPage() {
   // Pagination & View state
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalJobs, setTotalJobs] = useState(SEED_JOBS.length);
+  const [totalJobs, setTotalJobs] = useState(0);
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [selectedJob, setSelectedJob] = useState<JobItem | null>(null);
 
@@ -68,6 +57,8 @@ export default function DashboardPage() {
   };
 
   const fetchJobs = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -92,14 +83,15 @@ export default function DashboardPage() {
       if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to fetch jobs`);
       const data = await res.json();
 
-      if (data.jobs && data.jobs.length > 0) {
-        setJobs(data.jobs);
-        setStats(data.stats || INITIAL_STATS);
-        setTotalPages(data.totalPages || 1);
-        setTotalJobs(data.total || data.jobs.length);
-      }
-    } catch (err: any) {
-      console.warn('API fetch warning, using seed state:', err);
+      setJobs(Array.isArray(data.jobs) ? data.jobs : []);
+      setStats(data.stats || INITIAL_STATS);
+      setTotalPages(data.totalPages || 1);
+      setTotalJobs(data.total || 0);
+    } catch (err) {
+      setJobs([]);
+      setError(err instanceof Error ? err.message : 'Failed to fetch jobs');
+    } finally {
+      setLoading(false);
     }
   }, [page, filters]);
 
@@ -117,13 +109,11 @@ export default function DashboardPage() {
       const res = await fetch('/api/cron/refresh', { method: 'POST' });
       const data = await res.json();
       if (data.success) {
-        setSyncToast(`Discovered ${data.jobsFound || 0} live jobs across 50+ S&P 500 companies (${data.jobsAdded || 0} new added)!`);
+        setSyncToast(`Processed ${data.jobsFound || 0} relevant jobs (${data.jobsAdded || 0} new, ${data.jobsUpdated || 0} updated).`);
         await fetchJobs();
-      } else {
-        setSyncToast('Live refresh complete.');
-      }
+      } else throw new Error(data.error || data.errors?.[0] || 'Live refresh failed');
     } catch (err) {
-      console.error('Live sync error:', err);
+      setSyncToast(err instanceof Error ? err.message : 'Live refresh failed');
     } finally {
       setRefreshingLive(false);
       setTimeout(() => setSyncToast(null), 8000);
@@ -210,7 +200,7 @@ export default function DashboardPage() {
             </span>
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Personalized engineering internships, co-ops, and new-grad opportunities across 50+ S&P 500 companies.
+            Engineering internships, co-ops, new-grad, and entry-level opportunities from verified public ATS feeds.
           </p>
         </div>
 
@@ -220,7 +210,7 @@ export default function DashboardPage() {
           className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-blue-500/20 transition-all disabled:opacity-50 shrink-0 cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${refreshingLive ? 'animate-spin' : ''}`} />
-          <span>{refreshingLive ? 'Scanning 50+ Companies...' : 'Fetch Fresh Live Jobs'}</span>
+          <span>{refreshingLive ? 'Scanning verified boards…' : 'Fetch Fresh Live Jobs'}</span>
         </button>
       </div>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { CheckCircle2, Calendar, Clock, ExternalLink, Plus, Filter, AlertCircle, Trash2 } from 'lucide-react';
+import { CheckCircle2, ExternalLink } from 'lucide-react';
 import { JobDrawer } from '@/components/JobDrawer';
 import { JobItem } from '@/components/JobCard';
 

@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { JobItem } from './JobCard';
-import { X, ExternalLink, Bookmark, EyeOff, MapPin, Building2, Calendar, Sparkles, DollarSign, Award, CheckCircle2, ShieldCheck, GraduationCap } from 'lucide-react';
+import { X, ExternalLink, Bookmark, EyeOff, MapPin, Sparkles, DollarSign, Award, GraduationCap } from 'lucide-react';
 import { getCompanyLogoUrl } from '@/lib/jobs/logo';
 
 interface JobDrawerProps {
@@ -14,6 +14,15 @@ interface JobDrawerProps {
 }
 
 export function JobDrawer({ job, onClose, onToggleSave, onToggleHide, onUpdateStatus }: JobDrawerProps) {
+  useEffect(() => {
+    if (!job) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [job, onClose]);
+
   if (!job) return null;
 
   const isSaved = job.userState?.isSaved ?? false;
@@ -38,8 +47,11 @@ export function JobDrawer({ job, onClose, onToggleSave, onToggleHide, onUpdateSt
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200" onClick={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="job-drawer-title"
         className="w-full max-w-2xl bg-card text-card-foreground h-full overflow-y-auto border-l border-border p-6 shadow-2xl flex flex-col justify-between"
         onClick={(e) => e.stopPropagation()}
       >
@@ -60,6 +72,7 @@ export function JobDrawer({ job, onClose, onToggleSave, onToggleHide, onUpdateSt
 
             <div className="flex items-center gap-2">
               <button
+                aria-label={isSaved ? 'Unsave job' : 'Save job'}
                 onClick={() => onToggleSave(job.id, isSaved)}
                 className={`p-2 rounded-lg border transition-colors ${
                   isSaved
@@ -72,6 +85,7 @@ export function JobDrawer({ job, onClose, onToggleSave, onToggleHide, onUpdateSt
               </button>
 
               <button
+                aria-label="Hide job"
                 onClick={() => {
                   onToggleHide(job.id, isHidden);
                   onClose();
@@ -83,6 +97,7 @@ export function JobDrawer({ job, onClose, onToggleSave, onToggleHide, onUpdateSt
               </button>
 
               <button
+                aria-label="Close job details"
                 onClick={onClose}
                 className="p-2 rounded-lg border text-muted-foreground border-border hover:text-foreground hover:bg-muted transition-colors"
               >
@@ -98,7 +113,7 @@ export function JobDrawer({ job, onClose, onToggleSave, onToggleHide, onUpdateSt
             </div>
 
             <div>
-              <h2 className="text-xl font-bold text-foreground mb-1">{job.title}</h2>
+              <h2 id="job-drawer-title" className="text-xl font-bold text-foreground mb-1">{job.title}</h2>
               <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                 <span className="font-semibold text-foreground">{job.company}</span>
                 <span>•</span>

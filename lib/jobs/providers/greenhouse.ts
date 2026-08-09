@@ -2,6 +2,8 @@ import { BaseJobProvider } from './base';
 import { NormalizedJob, ProviderResult } from '../types';
 import { extractSkills, detectGraduationYear, detectExperienceYears } from '../skills';
 import { detectCategory, detectEmploymentType, calculateRelevanceScore } from '../relevance';
+import { fetchProviderJson } from './utils';
+import { requireHttpsUrl, stripHtml } from '../validation';
 
 export class GreenhouseProvider implements BaseJobProvider {
   name = 'Greenhouse';
@@ -9,27 +11,23 @@ export class GreenhouseProvider implements BaseJobProvider {
   async fetchJobs(companySlug: string, companyName: string): Promise<ProviderResult> {
     try {
       const url = `https://boards-api.greenhouse.io/v1/boards/${companySlug}/jobs?content=true`;
-      const response = await fetch(url, {
-        headers: { 'Accept': 'application/json' },
-        next: { revalidate: 3600 }
-      });
+      const response = await fetchProviderJson(url);
 
       if (!response.ok) {
-        if (response.status === 404) {
-          return { provider: this.name, company: companyName, status: 'SUCCESS', jobs: [] };
-        }
         throw new Error(`Greenhouse API responded with HTTP ${response.status}`);
       }
 
       const data = await response.json();
-      const rawJobs = data.jobs || [];
+      if (!data || !Array.isArray(data.jobs)) throw new Error('Greenhouse returned an invalid response shape');
+      const rawJobs = Array.isArray(data?.jobs) ? data.jobs : [];
       const normalizedJobs: NormalizedJob[] = [];
 
       for (const item of rawJobs) {
-        const title = item.title || '';
-        const description = (item.content || '').replace(/<[^>]*>/g, ' '); // Strip HTML tags safely
+        if (!item || item.id === undefined || typeof item.title !== 'string') continue;
+        const title = item.title;
+        const description = stripHtml(item.content);
         const location = item.location?.name || 'Multiple Locations';
-        const applyUrl = item.absolute_url || `https://boards.greenhouse.io/${companySlug}/jobs/${item.id}`;
+        const applyUrl = requireHttpsUrl(item.absolute_url) || `https://boards.greenhouse.io/${companySlug}/jobs/${item.id}`;
         
         const category = detectCategory(title, description);
         const employmentType = detectEmploymentType(title, description);
@@ -59,7 +57,8 @@ export class GreenhouseProvider implements BaseJobProvider {
           source: 'greenhouse',
           sourceUrl: url,
           applyUrl,
-          postedAt: item.updated_at ? new Date(item.updated_at) : new Date(),
+          // Greenhouse exposes an update timestamp, not a reliable original posting date.
+          postedAt: undefined,
           relevanceScore,
           isSeed: false,
         });

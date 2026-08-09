@@ -14,29 +14,6 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <head>
-        <script src="https://cdn.tailwindcss.com"></script>
-        <script dangerouslySetInnerHTML={{
-          __html: `
-            tailwind.config = {
-              darkMode: 'class',
-              theme: {
-                extend: {
-                  colors: {
-                    border: 'rgba(255, 255, 255, 0.1)',
-                    background: '#0d1117',
-                    foreground: '#f0f6fc',
-                    card: '#161b22',
-                    'card-foreground': '#f0f6fc',
-                    muted: '#21262d',
-                    'muted-foreground': '#8b949e',
-                  }
-                }
-              }
-            }
-          `
-        }} />
-      </head>
       <body className="antialiased flex flex-col min-h-screen bg-[#0d1117] text-[#f0f6fc]">
         <Navbar />
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">

@@ -1,4 +1,4 @@
-import { NormalizedJob, ProviderResult } from '../types';
+import { ProviderResult } from '../types';
 
 export interface BaseJobProvider {
   name: string;

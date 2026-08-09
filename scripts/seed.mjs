@@ -197,34 +197,8 @@ const SEED_JOBS = [
   }
 ];
 
-const WATCHLIST = [
-  { companyName: 'NVIDIA', companySlug: 'nvidia', atsProvider: 'greenhouse' },
-  { companyName: 'AMD', companySlug: 'amd', atsProvider: 'greenhouse' },
-  { companyName: 'Intel', companySlug: 'intel', atsProvider: 'greenhouse' },
-  { companyName: 'Qualcomm', companySlug: 'qualcomm', atsProvider: 'greenhouse' },
-  { companyName: 'SpaceX', companySlug: 'spacex', atsProvider: 'greenhouse' },
-  { companyName: 'Tesla', companySlug: 'tesla', atsProvider: 'lever' },
-  { companyName: 'Apple', companySlug: 'apple', atsProvider: 'custom' },
-  { companyName: 'Microsoft', companySlug: 'microsoft', atsProvider: 'custom' },
-  { companyName: 'Google', companySlug: 'google', atsProvider: 'custom' },
-  { companyName: 'Texas Instruments', companySlug: 'ti', atsProvider: 'custom' },
-  { companyName: 'Lockheed Martin', companySlug: 'lockheedmartin', atsProvider: 'custom' },
-  { companyName: 'Northrop Grumman', companySlug: 'northropgrumman', atsProvider: 'custom' },
-  { companyName: 'RTX / Raytheon', companySlug: 'rtx', atsProvider: 'custom' },
-  { companyName: 'Palantir', companySlug: 'palantir', atsProvider: 'lever' },
-  { companyName: 'Linear', companySlug: 'linear', atsProvider: 'ashby' },
-];
-
 async function main() {
-  console.log('Seeding database with ECE job postings and Watchlist companies...');
-
-  for (const comp of WATCHLIST) {
-    await prisma.companyWatchlist.upsert({
-      where: { companySlug: comp.companySlug },
-      update: comp,
-      create: comp,
-    });
-  }
+  console.log('Seeding clearly labeled demo job postings...');
 
   for (const job of SEED_JOBS) {
     const existing = await prisma.job.findFirst({

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,14 +9,13 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
 
-    const where: any = {
-      userState: {
-        status: { in: ['Applied', 'Interview', 'Offer', 'Rejected'] }
-      }
+    const applicationStatuses = ['Applied', 'Interview', 'Offer', 'Rejected'];
+    const where: Prisma.JobWhereInput = {
+      userState: { is: { status: { in: applicationStatuses } } },
     };
 
-    if (status && status !== 'All') {
-      where.userState = { status };
+    if (status && applicationStatuses.includes(status)) {
+      where.userState = { is: { status } };
     }
 
     const jobs = await prisma.job.findMany({
@@ -26,11 +26,11 @@ export async function GET(req: NextRequest) {
       orderBy: {
         updatedAt: 'desc',
       },
-    }).catch(() => []);
+    });
 
     const formatted = jobs.map((job) => ({
       ...job,
-      skills: typeof job.skills === 'string' ? JSON.parse(job.skills || '[]') : job.skills,
+      skills: parseSkills(job.skills),
     }));
 
     const stats = {
@@ -42,7 +42,17 @@ export async function GET(req: NextRequest) {
     };
 
     return NextResponse.json({ applications: formatted, stats });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to fetch applications' }, { status: 500 });
+  } catch (error) {
+    console.error('Failed to fetch applications:', error);
+    return NextResponse.json({ error: 'Failed to fetch applications' }, { status: 503 });
+  }
+}
+
+function parseSkills(value: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(value || '[]');
+    return Array.isArray(parsed) ? parsed.filter((skill): skill is string => typeof skill === 'string') : [];
+  } catch {
+    return [];
   }
 }

@@ -1,58 +1,27 @@
-# Architecture Documentation
-
-System design and architectural overview of the **Personal Engineering Job Board**.
-
-## Architecture Overview Diagram
+# Architecture
 
 ```mermaid
-graph TD
-    subgraph Scheduling & Automation
-        A[Vercel Cron: 0 */6 * * *] -->|GET /api/cron/refresh| B[Ingestion Coordinator Engine]
-        C[Admin Sync UI] -->|POST /api/cron/refresh| B
-    end
-
-    subgraph Job Ingestion Engine
-        B --> D1[Greenhouse Adapter]
-        B --> D2[Lever Adapter]
-        B --> D3[Ashby Adapter]
-        B --> D4[Curated ECE Feeds]
-        
-        D1 & D2 & D3 & D4 --> E[Normalizer & Skill Keyword Extractor]
-        E --> F[Fingerprint Deduplication Engine]
-        F --> G[ECE Relevance Scoring Engine]
-    end
-
-    subgraph Data Store
-        G --> H[(Prisma ORM - SQLite/PostgreSQL)]
-    end
-
-    subgraph Next.js 14 App Router UI
-        H --> I[Dashboard & Analytics Stats]
-        H --> J[Search, Filter & Sort APIs]
-        H --> K[Card & Table Views]
-        H --> L[Application Tracker]
-        H --> M[Saved & Hidden Manager]
-    end
+flowchart LR
+  V["Vercel daily cron"] -->|"Bearer CRON_SECRET"| R["Refresh route"]
+  U["Authenticated dashboard"] -->|"HTTP-only session"| R
+  R --> P["Greenhouse / Lever / Ashby adapters"]
+  P --> N["Normalize, classify, score, extract skills"]
+  N --> D["Deduplicate and relevance filter"]
+  D --> DB[("PostgreSQL via Prisma")]
+  DB --> API["Protected jobs and workflow APIs"]
+  API --> UI["Dashboard, saved, hidden, applications, sync logs"]
 ```
 
-## System Subsystems
+## Data model
 
-### 1. Ingestion Provider Engine (`/lib/jobs/providers/`)
-Built with an extensible adapter pattern (`BaseJobProvider`). Adapters query public Greenhouse, Lever, and Ashby endpoints, normalize JSON responses into a unified `NormalizedJob` schema, and strip unsafe raw HTML tags.
+`Job` keeps provider identity, normalized fields, separate `postedAt` and `discoveredAt` timestamps, relevance, active/seed state, and useful filter indexes. `(source, externalId)` is unique. `UserJobState` is one-to-one with a job and stores saved/hidden state, workflow status, notes, and dates. `RefreshRun` and `RefreshLog` record ingestion health. `CompanyWatchlist` can override the verified source-code defaults.
 
-### 2. ECE Relevance Scoring Engine (`/lib/jobs/relevance.ts`)
-Calculates a 0–100 match score for every job:
-- **Positives (+10 to +25)**: Electrical Engineering, Computer Engineering, FPGA, Verilog, RTL, C/C++, Embedded, Firmware, ASIC, Hardware, PCB, Robotics, Controls, Semiconductor.
-- **Boosts (+15 to +25)**: Internship, Co-op, New Grad, Entry Level, 0-2 yrs exp.
-- **Penalties (-25 to -45)**: Senior, Staff, Principal, Director, Manager, 5+ yrs exp, Sales/Marketing.
+## Refresh behavior
 
-### 3. Fingerprint Deduplication Engine (`/lib/jobs/deduplication.ts`)
-Generates unique job fingerprints based on `company:requisitionId` or `company:title:location` hash to ensure the exact same opening is never duplicated across multiple feeds.
+Providers are fetched in bounded parallel batches. Each response is validated and normalized independently. Only a successfully fetched company feed can deactivate that company's missing postings. Current jobs are upserted and their personal workflow state is preserved. A provider error produces a `PARTIAL` run without discarding other providers' results; a coordinator/database failure produces `ERROR`.
 
-### 4. Database Layer (`/prisma/schema.prisma`)
-Prisma ORM manages models for `Job`, `UserJobState`, `CompanyWatchlist`, `RefreshRun`, and `RefreshLog`.
-- **Local Dev**: SQLite (`prisma/dev.db`)
-- **Vercel Production**: Neon / Supabase PostgreSQL.
+Greenhouse does not expose a reliable original publication timestamp in the board response, so its `postedAt` remains null rather than using discovery time or the update time as fake publication data.
 
-### 5. Cron Refresh System (`/app/api/cron/refresh/route.ts`)
-Automated via `vercel.json` crons running every 6 hours. Endpoint authentication requires `CRON_SECRET` authorization bearer header.
+## Security boundary
+
+Middleware protects all dashboard pages and APIs except `/login`, the session endpoint, and the cron route. Production requires `ADMIN_SECRET`. Login creates a secure, HTTP-only, same-site cookie derived from that secret. The cron route independently requires either the Vercel bearer secret for GET or an authenticated session for manual POST. Mutations validate identifiers, statuses, date values, and note length.

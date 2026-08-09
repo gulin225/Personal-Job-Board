@@ -15,7 +15,7 @@ export function parseResumeText(text: string): ParsedResume {
   const gradYear = detectGraduationYear(text);
 
   // Detect degree / major
-  let degree = 'Electrical & Computer Engineering';
+  let degree: string | undefined;
   if (/\b(?:electrical engineering|ee)\b/i.test(text)) degree = 'Electrical Engineering';
   else if (/\b(?:computer engineering|comp eng|ce)\b/i.test(text)) degree = 'Computer Engineering';
   else if (/\b(?:computer science|cs)\b/i.test(text)) degree = 'Computer Science';
@@ -50,7 +50,7 @@ export function parseResumeText(text: string): ParsedResume {
   return {
     rawText: text,
     extractedSkills: Array.from(new Set(extractedSkills)),
-    gradYear: gradYear || '2026',
+    gradYear,
     detectedCategories: Array.from(new Set(detectedCategories)),
     detectedRoles,
     degree,

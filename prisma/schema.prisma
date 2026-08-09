@@ -45,11 +45,15 @@ model Job {
   userState               UserJobState?
 
   @@index([company])
+  @@index([active])
+  @@index([workArrangement])
   @@index([category])
   @@index([employmentType])
   @@index([postedAt])
   @@index([discoveredAt])
   @@index([relevanceScore])
+  @@index([active, postedAt])
+  @@unique([source, externalId])
 }
 
 model UserJobState {
@@ -92,6 +96,9 @@ model RefreshRun {
   jobsUpdated Int      @default(0)
   errors      String?
   logs        RefreshLog[]
+
+  @@index([startedAt])
+  @@index([status])
 }
 
 model RefreshLog {
@@ -104,4 +111,7 @@ model RefreshLog {
   jobsCount    Int        @default(0)
   errorMessage String?
   timestamp    DateTime   @default(now())
+
+  @@index([refreshRunId, timestamp])
+  @@index([provider, company])
 }

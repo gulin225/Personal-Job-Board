@@ -2,6 +2,8 @@ import { BaseJobProvider } from './base';
 import { NormalizedJob, ProviderResult } from '../types';
 import { extractSkills, detectGraduationYear, detectExperienceYears } from '../skills';
 import { detectCategory, detectEmploymentType, calculateRelevanceScore } from '../relevance';
+import { fetchProviderJson } from './utils';
+import { parseSafeDate, requireHttpsUrl, stripHtml } from '../validation';
 
 export class LeverProvider implements BaseJobProvider {
   name = 'Lever';
@@ -9,30 +11,25 @@ export class LeverProvider implements BaseJobProvider {
   async fetchJobs(companySlug: string, companyName: string): Promise<ProviderResult> {
     try {
       const url = `https://api.lever.co/v0/postings/${companySlug}?mode=json`;
-      const response = await fetch(url, {
-        headers: { 'Accept': 'application/json' },
-        next: { revalidate: 3600 }
-      });
+      const response = await fetchProviderJson(url);
 
       if (!response.ok) {
-        if (response.status === 404) {
-          return { provider: this.name, company: companyName, status: 'SUCCESS', jobs: [] };
-        }
         throw new Error(`Lever API responded with HTTP ${response.status}`);
       }
 
       const rawJobs = await response.json();
       if (!Array.isArray(rawJobs)) {
-        return { provider: this.name, company: companyName, status: 'SUCCESS', jobs: [] };
+        throw new Error('Lever returned an invalid response shape');
       }
 
       const normalizedJobs: NormalizedJob[] = [];
 
       for (const item of rawJobs) {
-        const title = item.text || '';
-        const description = item.descriptionPlain || item.description || '';
+        if (!item || item.id === undefined || typeof item.text !== 'string') continue;
+        const title = item.text;
+        const description = item.descriptionPlain || stripHtml(item.description);
         const location = item.categories?.location || 'Multiple Locations';
-        const applyUrl = item.applyUrl || item.hostedUrl || `https://jobs.lever.co/${companySlug}/${item.id}`;
+        const applyUrl = requireHttpsUrl(item.applyUrl) || requireHttpsUrl(item.hostedUrl) || `https://jobs.lever.co/${companySlug}/${item.id}`;
 
         const category = detectCategory(title, description);
         const employmentType = detectEmploymentType(title, description);
@@ -42,10 +39,10 @@ export class LeverProvider implements BaseJobProvider {
         const expYears = detectExperienceYears(description);
 
         let workArrangement: 'Remote' | 'Hybrid' | 'On-site' = 'On-site';
-        const commitment = item.categories?.all || [];
-        if (/\bremote\b/i.test(location) || commitment.some((c: string) => /\bremote\b/i.test(c))) {
+        const commitment = Array.isArray(item.categories?.all) ? item.categories.all : [];
+        if (item.workplaceType === 'remote' || /\bremote\b/i.test(location) || commitment.some((c: string) => /\bremote\b/i.test(c))) {
           workArrangement = 'Remote';
-        } else if (/\bhybrid\b/i.test(location)) {
+        } else if (item.workplaceType === 'hybrid' || /\bhybrid\b/i.test(location)) {
           workArrangement = 'Hybrid';
         }
 
@@ -65,7 +62,10 @@ export class LeverProvider implements BaseJobProvider {
           source: 'lever',
           sourceUrl: url,
           applyUrl,
-          postedAt: item.createdAt ? new Date(item.createdAt) : new Date(),
+          postedAt: parseSafeDate(item.createdAt),
+          salaryMin: typeof item.salaryRange?.min === 'number' ? item.salaryRange.min : undefined,
+          salaryMax: typeof item.salaryRange?.max === 'number' ? item.salaryRange.max : undefined,
+          salaryCurrency: typeof item.salaryRange?.currency === 'string' ? item.salaryRange.currency : undefined,
           relevanceScore,
           isSeed: false,
         });

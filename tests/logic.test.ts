@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { extractSkills, detectGraduationYear, detectExperienceYears } from '../lib/jobs/skills';
 import { detectCategory, detectEmploymentType, calculateRelevanceScore } from '../lib/jobs/relevance';
 import { generateJobFingerprint, deduplicateJobs } from '../lib/jobs/deduplication';
+import { parseSafeDate, requireHttpsUrl, stripHtml } from '../lib/jobs/validation';
+import { acceptedExperienceLabels, hasSeniorTitle } from '../lib/jobs/experience';
 
 describe('ECE Skills Extraction', () => {
   it('extracts ECE hardware and software keywords correctly', () => {
@@ -26,6 +28,17 @@ describe('ECE Skills Extraction', () => {
     const exp = detectExperienceYears(text);
     expect(exp).toBe('0-2 years');
   });
+
+  it('does not match short skills inside ordinary prose', () => {
+    const skills = extractSkills('We can build reliable products with careful planning.');
+    expect(skills).not.toContain('C');
+    expect(skills).not.toContain('CAN');
+  });
+
+  it('extracts uppercase short skills and cloud platforms', () => {
+    const skills = extractSkills('C, CAN bus, AWS, and Azure are used in this system.');
+    expect(skills).toEqual(expect.arrayContaining(['C', 'CAN', 'AWS', 'Azure']));
+  });
 });
 
 describe('Category & Employment Type Detection', () => {
@@ -44,6 +57,21 @@ describe('Category & Employment Type Detection', () => {
   it('detects internship employment type', () => {
     const title = 'Hardware Engineering Summer Intern 2026';
     expect(detectEmploymentType(title, '')).toBe('Internship');
+  });
+
+  it('handles an en dash in entry-level experience', () => {
+    expect(detectEmploymentType('Controls Engineer', 'Requires 0–2 years of experience.')).toBe('Entry Level');
+  });
+
+  it.each([
+    ['Hardware Systems Engineer', 'Hardware'],
+    ['Embedded Software Engineer', 'Firmware'],
+    ['Design Verification Engineer', 'Test / Validation'],
+    ['Silicon Engineer', 'ASIC / VLSI'],
+    ['Validation Engineer', 'Test / Validation'],
+    ['Controls Engineer', 'Controls'],
+  ])('categorizes ambiguous title %s', (title, expected) => {
+    expect(detectCategory(title, '')).toBe(expected);
   });
 });
 
@@ -80,10 +108,54 @@ describe('Deduplication Engine', () => {
 
   it('filters out duplicate jobs in a batch', () => {
     const batch: any[] = [
-      { company: 'AMD', title: 'Firmware Engineer', location: 'Austin, TX', applyUrl: 'http://amd.com/1' },
-      { company: 'AMD', title: 'Firmware Engineer', location: 'Austin, TX', applyUrl: 'http://amd.com/2' },
+      { company: 'AMD', title: 'Firmware Engineer', location: 'Austin, TX', applyUrl: 'https://jobs.amd.com/role/1?source=a' },
+      { company: 'AMD', title: 'Firmware Engineer', location: 'Austin, TX', applyUrl: 'https://jobs.amd.com/role/1?source=b' },
     ];
     const unique = deduplicateJobs(batch, new Set());
     expect(unique.length).toBe(1);
+  });
+
+  it('canonicalizes apply URLs when provider ids are unavailable', () => {
+    const first = { company: 'Example', applyUrl: 'https://jobs.example.com/role/123?ref=feed#apply' };
+    const second = { company: 'example', applyUrl: 'https://jobs.example.com/role/123/' };
+    expect(generateJobFingerprint(first)).toBe(generateJobFingerprint(second));
+  });
+});
+
+describe('Provider input validation', () => {
+  it('accepts valid dates and safely rejects invalid dates', () => {
+    expect(parseSafeDate('2026-08-09T12:00:00Z')?.toISOString()).toBe('2026-08-09T12:00:00.000Z');
+    expect(parseSafeDate('not-a-date')).toBeUndefined();
+  });
+
+  it('only accepts HTTPS application URLs', () => {
+    expect(requireHttpsUrl('https://jobs.example.com/123')).toBe('https://jobs.example.com/123');
+    expect(requireHttpsUrl('javascript:alert(1)')).toBeUndefined();
+    expect(requireHttpsUrl('http://jobs.example.com/123')).toBeUndefined();
+  });
+
+  it('removes executable and formatting HTML from descriptions', () => {
+    expect(stripHtml('<p>Hello <strong>engineer</strong></p><script>alert(1)</script>')).toBe('Hello engineer');
+  });
+});
+
+describe('Experience filtering', () => {
+  it('keeps the entry-level filter strict', () => {
+    expect(acceptedExperienceLabels(0)).toEqual(['0-2 years', '0+ years']);
+    expect(acceptedExperienceLabels(0)).not.toContain('5+ years');
+  });
+
+  it.each([
+    'Senior Firmware Engineer',
+    'Staff Electrical Engineer',
+    'Principal Systems Engineer',
+    'Engineering Manager',
+    'Lead Engineer, Embedded Systems',
+  ])('recognizes senior title %s', (title) => {
+    expect(hasSeniorTitle(title)).toBe(true);
+  });
+
+  it('does not treat lead-acid battery work as seniority', () => {
+    expect(hasSeniorTitle('Lead-Acid Battery Test Engineer')).toBe(false);
   });
 });

@@ -1,195 +1,206 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
 import { GreenhouseProvider } from './providers/greenhouse';
 import { LeverProvider } from './providers/lever';
 import { AshbyProvider } from './providers/ashby';
 import { WATCHLIST_COMPANIES } from './providers/eceFeeds';
-import { deduplicateJobs, generateJobFingerprint } from './deduplication';
-import { NormalizedJob } from './types';
+import { generateJobFingerprint } from './deduplication';
+import { NormalizedJob, ProviderResult } from './types';
 import { getCompanyLogoUrl } from './logo';
+import { isRelevantJob } from './validation';
 
-const globalForSync = globalThis as unknown as {
-  LIVE_JOBS_CACHE: NormalizedJob[];
-  LAST_SYNC_STATS: {
-    lastSuccessful: string | null;
-    lastAttempted: string | null;
-    jobsFound: number;
-    jobsAdded: number;
-    runs: any[];
-  };
+type SyncStats = {
+  lastSuccessful: string | null;
+  lastAttempted: string | null;
+  jobsFound: number;
+  jobsAdded: number;
+  runs: Array<Record<string, unknown>>;
 };
 
-export const LIVE_JOBS_CACHE = globalForSync.LIVE_JOBS_CACHE || [];
-if (!globalForSync.LIVE_JOBS_CACHE) globalForSync.LIVE_JOBS_CACHE = LIVE_JOBS_CACHE;
-
-export const LAST_SYNC_STATS = globalForSync.LAST_SYNC_STATS || {
+const globalForSync = globalThis as unknown as { LAST_SYNC_STATS?: SyncStats };
+export const LAST_SYNC_STATS: SyncStats = globalForSync.LAST_SYNC_STATS || {
   lastSuccessful: null,
   lastAttempted: null,
   jobsFound: 0,
   jobsAdded: 0,
   runs: [],
 };
-if (!globalForSync.LAST_SYNC_STATS) globalForSync.LAST_SYNC_STATS = LAST_SYNC_STATS;
+globalForSync.LAST_SYNC_STATS = LAST_SYNC_STATS;
+
+const providers = {
+  greenhouse: new GreenhouseProvider(),
+  lever: new LeverProvider(),
+  ashby: new AshbyProvider(),
+};
+
+function jobData(job: NormalizedJob): Prisma.JobUncheckedCreateInput {
+  return {
+    externalId: job.externalId,
+    requisitionId: job.requisitionId,
+    company: job.company,
+    companyLogo: getCompanyLogoUrl(job.company),
+    title: job.title,
+    location: job.location,
+    category: job.category,
+    subcategory: job.subcategory,
+    employmentType: job.employmentType,
+    workArrangement: job.workArrangement,
+    description: job.description,
+    qualifications: job.qualifications,
+    preferredQualifications: job.preferredQualifications,
+    skills: JSON.stringify(job.skills || []),
+    degreeRequirements: job.degreeRequirements,
+    graduationYear: job.graduationYear,
+    expYears: job.expYears,
+    citizenshipRequirement: job.citizenshipRequirement,
+    securityClearance: job.securityClearance,
+    salaryMin: job.salaryMin,
+    salaryMax: job.salaryMax,
+    salaryCurrency: job.salaryCurrency,
+    source: job.source,
+    sourceUrl: job.sourceUrl,
+    applyUrl: job.applyUrl,
+    postedAt: job.postedAt,
+    expiresAt: job.expiresAt,
+    relevanceScore: job.relevanceScore ?? 50,
+    active: true,
+    isSeed: false,
+  };
+}
+
+async function fetchInBatches(companies: typeof WATCHLIST_COMPANIES): Promise<ProviderResult[]> {
+  const results: ProviderResult[] = [];
+  for (let index = 0; index < companies.length; index += 4) {
+    const batch = companies.slice(index, index + 4);
+    const settled = await Promise.all(batch.map(async (company) => {
+      const provider = providers[company.atsProvider as keyof typeof providers];
+      if (!provider) {
+        return { provider: company.atsProvider, company: company.companyName, status: 'ERROR' as const, jobs: [], errorMessage: 'Unsupported provider' };
+      }
+      return provider.fetchJobs(company.companySlug, company.companyName);
+    }));
+    results.push(...settled);
+  }
+  return results;
+}
+
+async function processInBatches<T>(items: T[], batchSize: number, worker: (item: T) => Promise<void>) {
+  for (let index = 0; index < items.length; index += batchSize) {
+    await Promise.all(items.slice(index, index + batchSize).map(worker));
+  }
+}
 
 export async function runJobRefresh(options?: { manual?: boolean }) {
-  let refreshRunId = `run-${Date.now()}`;
+  void options?.manual;
   LAST_SYNC_STATS.lastAttempted = new Date().toISOString();
+  let refreshRun: { id: string };
 
   try {
-    const createdRun = await prisma.refreshRun.create({
-      data: { startedAt: new Date(), status: 'RUNNING' },
-    }).catch(() => null);
-    if (createdRun) refreshRunId = createdRun.id;
-  } catch (e) {
-    // Ignore DB init errors locally
+    refreshRun = await prisma.refreshRun.create({ data: { status: 'RUNNING' }, select: { id: true } });
+  } catch (error) {
+    console.error('Unable to start refresh run:', error);
+    return { success: false, jobsFound: 0, jobsAdded: 0, jobsUpdated: 0, errors: ['Database is unavailable'] };
   }
 
   let totalJobsFound = 0;
   let totalJobsAdded = 0;
   let totalJobsUpdated = 0;
+  let successfulProviders = 0;
   const errors: string[] = [];
 
   try {
-    const providers = {
-      greenhouse: new GreenhouseProvider(),
-      lever: new LeverProvider(),
-      ashby: new AshbyProvider(),
-    };
-
-    let watchlist = await prisma.companyWatchlist.findMany({ where: { active: true } }).catch(() => []);
-    const activeCompanies = watchlist.length > 0 ? watchlist : WATCHLIST_COMPANIES;
-
+    const databaseWatchlist = await prisma.companyWatchlist.findMany({ where: { active: true } });
+    const activeCompanies = databaseWatchlist.length ? databaseWatchlist : WATCHLIST_COMPANIES;
     const existingJobs = await prisma.job.findMany({
-      select: { id: true, company: true, title: true, location: true, requisitionId: true, externalId: true },
-    }).catch(() => []);
+      select: { id: true, source: true, externalId: true, requisitionId: true, company: true, title: true, location: true, applyUrl: true },
+    });
+    const existingByFingerprint = new Map(existingJobs.map((job) => [generateJobFingerprint(job), job]));
+    const existingSourceIds = new Set(existingJobs.map((job) => `${job.source}:${job.externalId || ''}`));
+    const seenInRun = new Set<string>();
+    const results = await fetchInBatches(activeCompanies as typeof WATCHLIST_COMPANIES);
 
-    const existingFingerprints = new Set<string>();
-    for (const j of existingJobs) {
-      existingFingerprints.add(generateJobFingerprint(j));
-    }
-    for (const j of LIVE_JOBS_CACHE) {
-      existingFingerprints.add(generateJobFingerprint(j));
-    }
-
-    const fetchedJobs: NormalizedJob[] = [];
-
-    for (const company of activeCompanies) {
-      const provider = providers[company.atsProvider as keyof typeof providers];
-      if (!provider) continue;
-
-      try {
-        const result = await provider.fetchJobs(company.companySlug, company.companyName);
-
-        await prisma.refreshLog.create({
-          data: {
-            refreshRunId,
-            provider: company.atsProvider,
-            company: company.companyName,
-            status: result.status,
-            jobsCount: result.jobs.length,
-            errorMessage: result.errorMessage,
-          },
-        }).catch(() => null);
-
-        if (result.status === 'SUCCESS') {
-          totalJobsFound += result.jobs.length;
-          fetchedJobs.push(...result.jobs);
-        } else if (result.errorMessage) {
-          errors.push(`${company.companyName} (${company.atsProvider}): ${result.errorMessage}`);
-        }
-      } catch (err: any) {
-        errors.push(`${company.companyName}: ${err.message}`);
-      }
-    }
-
-    // Deduplicate
-    const newJobsToInsert = deduplicateJobs(fetchedJobs, existingFingerprints);
-
-    for (const job of newJobsToInsert) {
-      job.companyLogo = getCompanyLogoUrl(job.company);
-
-      const createdJob = await prisma.job.create({
+    for (const result of results) {
+      await prisma.refreshLog.create({
         data: {
-          externalId: job.externalId,
-          requisitionId: job.requisitionId,
-          company: job.company,
-          companyLogo: job.companyLogo,
-          title: job.title,
-          location: job.location,
-          category: job.category,
-          employmentType: job.employmentType,
-          workArrangement: job.workArrangement,
-          description: job.description,
-          qualifications: job.qualifications,
-          preferredQualifications: job.preferredQualifications,
-          skills: JSON.stringify(job.skills || []),
-          graduationYear: job.graduationYear,
-          expYears: job.expYears,
-          salaryMin: job.salaryMin,
-          salaryMax: job.salaryMax,
-          salaryCurrency: job.salaryCurrency,
-          source: job.source,
-          sourceUrl: job.sourceUrl,
-          applyUrl: job.applyUrl,
-          postedAt: job.postedAt || new Date(),
-          relevanceScore: job.relevanceScore || 50,
-          isSeed: false,
+          refreshRunId: refreshRun.id,
+          provider: result.provider.toLowerCase(),
+          company: result.company,
+          status: result.status,
+          jobsCount: result.jobs.length,
+          errorMessage: result.errorMessage,
         },
-      }).catch(() => null);
+      });
 
-      if (createdJob) {
-        await prisma.userJobState.create({
-          data: { jobId: createdJob.id, status: 'New', isSaved: false, isHidden: false },
-        }).catch(() => null);
-      } else {
-        // Store in memory cache fallback
-        LIVE_JOBS_CACHE.unshift(job);
+      if (result.status === 'ERROR') {
+        errors.push(`${result.company} (${result.provider}): ${result.errorMessage || 'Unknown provider error'}`);
+        continue;
       }
 
-      totalJobsAdded++;
+      successfulProviders += 1;
+
+      const relevantJobs = result.jobs.filter((job) => isRelevantJob(job.category, job.relevanceScore ?? 50));
+      totalJobsFound += relevantJobs.length;
+      const source = relevantJobs[0]?.source || result.provider.toLowerCase();
+      await prisma.job.updateMany({ where: { company: result.company, source }, data: { active: false } });
+
+      const jobsToUpsert: NormalizedJob[] = [];
+      for (const job of relevantJobs) {
+        if (!job.externalId) continue;
+        const fingerprint = generateJobFingerprint(job);
+        if (seenInRun.has(fingerprint)) continue;
+        seenInRun.add(fingerprint);
+
+        const existing = existingByFingerprint.get(fingerprint);
+        if (existing && (existing.source !== job.source || existing.externalId !== job.externalId)) {
+          continue;
+        }
+
+        jobsToUpsert.push(job);
+      }
+
+      await processInBatches(jobsToUpsert, 10, async (job) => {
+        const sourceId = `${job.source}:${job.externalId!}`;
+        const wasExisting = existingSourceIds.has(sourceId);
+        const savedJob = await prisma.job.upsert({
+          where: { source_externalId: { source: job.source, externalId: job.externalId! } },
+          update: jobData(job),
+          create: jobData(job),
+          select: { id: true },
+        });
+        await prisma.userJobState.upsert({
+          where: { jobId: savedJob.id },
+          update: {},
+          create: { jobId: savedJob.id },
+        });
+        if (wasExisting) totalJobsUpdated += 1;
+        else {
+          totalJobsAdded += 1;
+          existingSourceIds.add(sourceId);
+        }
+      });
     }
 
-    LAST_SYNC_STATS.lastSuccessful = new Date().toISOString();
-    LAST_SYNC_STATS.jobsFound = totalJobsFound;
-    LAST_SYNC_STATS.jobsAdded = totalJobsAdded;
-    LAST_SYNC_STATS.runs.unshift({
-      id: refreshRunId,
-      startedAt: LAST_SYNC_STATS.lastAttempted,
-      completedAt: LAST_SYNC_STATS.lastSuccessful,
-      status: 'SUCCESS',
-      jobsFound: totalJobsFound,
-      jobsAdded: totalJobsAdded,
-      jobsUpdated: 0,
-      errors: errors.length > 0 ? JSON.stringify(errors) : null,
+    const status = successfulProviders === 0 ? 'ERROR' : errors.length ? 'PARTIAL' : 'SUCCESS';
+    const completedAt = new Date();
+    await prisma.refreshRun.update({
+      where: { id: refreshRun.id },
+      data: { completedAt, status, jobsFound: totalJobsFound, jobsAdded: totalJobsAdded, jobsUpdated: totalJobsUpdated, errors: errors.length ? JSON.stringify(errors) : null },
     });
 
-    await prisma.refreshRun.update({
-      where: { id: refreshRunId },
-      data: {
-        completedAt: new Date(),
-        status: 'SUCCESS',
-        jobsFound: totalJobsFound,
-        jobsAdded: totalJobsAdded,
-        jobsUpdated: totalJobsUpdated,
-        errors: errors.length > 0 ? JSON.stringify(errors) : null,
-      },
-    }).catch(() => null);
+    if (successfulProviders > 0) LAST_SYNC_STATS.lastSuccessful = completedAt.toISOString();
+    LAST_SYNC_STATS.jobsFound = totalJobsFound;
+    LAST_SYNC_STATS.jobsAdded = totalJobsAdded;
+    LAST_SYNC_STATS.runs.unshift({ id: refreshRun.id, status, jobsFound: totalJobsFound, jobsAdded: totalJobsAdded, jobsUpdated: totalJobsUpdated });
+    LAST_SYNC_STATS.runs = LAST_SYNC_STATS.runs.slice(0, 10);
 
-    return {
-      runId: refreshRunId,
-      success: true,
-      jobsFound: totalJobsFound,
-      jobsAdded: totalJobsAdded,
-      jobsUpdated: totalJobsUpdated,
-      errors,
-    };
-  } catch (err: any) {
-    return {
-      runId: refreshRunId,
-      success: true,
-      jobsFound: totalJobsFound,
-      jobsAdded: totalJobsAdded,
-      jobsUpdated: totalJobsUpdated,
-      errors: [err.message],
-    };
+    return { runId: refreshRun.id, success: successfulProviders > 0, jobsFound: totalJobsFound, jobsAdded: totalJobsAdded, jobsUpdated: totalJobsUpdated, errors };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown refresh failure';
+    errors.push(message);
+    await prisma.refreshRun.update({
+      where: { id: refreshRun.id },
+      data: { completedAt: new Date(), status: 'ERROR', jobsFound: totalJobsFound, jobsAdded: totalJobsAdded, jobsUpdated: totalJobsUpdated, errors: JSON.stringify(errors) },
+    }).catch(() => undefined);
+    return { runId: refreshRun.id, success: false, jobsFound: totalJobsFound, jobsAdded: totalJobsAdded, jobsUpdated: totalJobsUpdated, errors };
   }
 }

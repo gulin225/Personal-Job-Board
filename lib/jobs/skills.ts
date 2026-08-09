@@ -1,5 +1,5 @@
 const SKILL_PATTERNS: { name: string; regex: RegExp }[] = [
-  { name: 'C', regex: /\bC\b(?!#|\+\+)/i },
+  { name: 'C', regex: /\bC\b(?!#|\+\+)/ },
   { name: 'C++', regex: /\bC\+\+(?!\+)/i },
   { name: 'Python', regex: /\bPython\b/i },
   { name: 'Java', regex: /\bJava\b(?!script)/i },
@@ -38,9 +38,11 @@ const SKILL_PATTERNS: { name: string; regex: RegExp }[] = [
   { name: 'I2C', regex: /\bI2C\b|\bI²C\b/i },
   { name: 'SPI', regex: /\bSPI\b/i },
   { name: 'UART', regex: /\bUART\b/i },
-  { name: 'CAN', regex: /\bCAN bus\b|\bCANbus\b|\bCAN\b/i },
+  { name: 'CAN', regex: /\bCAN(?:\s?bus)?\b/ },
   { name: 'PCIe', regex: /\bPCIe\b|\bPCI Express\b/i },
   { name: 'SoC', regex: /\bSoC\b|\bSystem-on-Chip\b/i },
+  { name: 'AWS', regex: /\bAWS\b|\bAmazon Web Services\b/i },
+  { name: 'Azure', regex: /\bAzure\b/i },
 ];
 
 export function extractSkills(text: string): string[] {
@@ -66,7 +68,7 @@ export function detectGraduationYear(text: string): string | undefined {
 
 export function detectExperienceYears(text: string): string | undefined {
   if (!text) return undefined;
-  if (/\b(?:0|zero)\s*(?:-|to)?\s*(?:1|2|two)?\s*years?\s*(?:of)?\s*experience\b/i.test(text) || /\bentry[- ]level\b/i.test(text) || /\bintern(?:ship)?\b/i.test(text)) {
+  if (/\b(?:0|zero)\s*(?:-|–|—|to)?\s*(?:1|2|two)?\s*years?\s*(?:of)?\s*experience\b/i.test(text) || /\bentry[- ]level\b/i.test(text) || /\bintern(?:ship)?\b/i.test(text)) {
     return '0-2 years';
   }
   const match = text.match(/(\d+)\s*(?:\+|-\s*\d+)?\s*years?\s*(?:of)?\s*(?:relevant)?\s*experience/i);

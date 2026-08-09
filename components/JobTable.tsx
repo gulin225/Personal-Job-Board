@@ -1,7 +1,7 @@
 'use client';
 
 import { JobItem } from './JobCard';
-import { ExternalLink, Bookmark, EyeOff, Building2, MapPin, Sparkles } from 'lucide-react';
+import { ExternalLink, Bookmark, EyeOff, Sparkles } from 'lucide-react';
 import { getCompanyLogoUrl } from '@/lib/jobs/logo';
 import { useState } from 'react';
 

@@ -15,7 +15,7 @@ export default function SettingsPage() {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('ece_job_preferences');
       if (stored) {
-        try { return JSON.parse(stored); } catch (e) {}
+        try { return JSON.parse(stored); } catch {}
       }
     }
     return {
@@ -87,7 +87,7 @@ export default function SettingsPage() {
           Resume Parser & Personal Preferences
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Upload your resume to automatically extract skills, graduation year (e.g. 2029), and calculate 100% personalized job match scores.
+          Upload plain-text resume content to extract skills and save local job-search preferences.
         </p>
       </div>
 
@@ -106,7 +106,7 @@ export default function SettingsPage() {
                 </span>
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Supports PDF, DOCX, TXT, or Markdown. Automatically extracts Verilog, FPGA, C++, Embedded, RTOS, PCB, and graduation year.
+                Supports TXT and Markdown. PDF and DOCX require text extraction before upload.
               </p>
             </div>
           </div>
@@ -115,7 +115,7 @@ export default function SettingsPage() {
             type="file"
             ref={fileInputRef}
             onChange={handleFileUpload}
-            accept=".pdf,.docx,.txt,.md"
+            accept=".txt,.md,text/plain,text/markdown"
             className="hidden"
           />
 
