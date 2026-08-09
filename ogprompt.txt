@@ -1,0 +1,1260 @@
+# Build a Personal Engineering Job Board
+
+I want you to design and build a polished, production-ready **personal job board website for me**. I am an **Electrical and Computer Engineering student**, and I want this site to continuously help me discover internships, co-ops, new-grad positions, and other early-career engineering opportunities.
+
+Do not just generate a mockup. Build the actual functional application, test it, document it, and make it easy for me to deploy and maintain using **Vercel**.
+
+## 1. Main Goal
+
+Create a personal job-search dashboard that automatically collects and refreshes relevant job postings from legitimate public job sources and company career pages.
+
+The site should focus primarily on:
+
+- Electrical Engineering / EE
+- Computer Engineering / CE
+- Software Engineering / SWE
+- Embedded Systems
+- Firmware Engineering
+- Hardware Engineering
+- FPGA / RTL / Digital Design
+- ASIC / VLSI
+- Semiconductor Engineering
+- Systems Engineering
+- Robotics
+- Controls Engineering
+- Automation Engineering
+- Test Engineering
+- Validation Engineering
+- RF Engineering
+- PCB / Electronics Design
+- Computer Architecture
+- Cybersecurity roles appropriate for CE students
+- Data / ML roles appropriate for engineering students
+- Other closely related technical internships and entry-level roles
+
+The site is primarily for **my personal use**, so optimize it for speed, usefulness, and ease of maintaining rather than building a giant commercial platform.
+
+---
+
+# 2. Recommended Tech Stack
+
+Use a modern Vercel-friendly stack.
+
+Preferred:
+
+- **Next.js** using the latest stable App Router
+- **TypeScript**
+- **React**
+- **Tailwind CSS**
+- **shadcn/ui** where appropriate
+- **Vercel** for hosting/deployment
+- A Vercel-compatible database such as **Neon/Postgres**, **Supabase/Postgres**, or another sensible option
+- Server Actions / Route Handlers where appropriate
+- Vercel Cron or an equivalent scheduled mechanism for automatic refreshes
+
+Choose the simplest architecture that is reliable and inexpensive.
+
+Before implementing, create an architecture/implementation plan and explain your choices.
+
+---
+
+# 3. Job Dashboard
+
+The home page should feel like a clean professional dashboard.
+
+At the top, include:
+
+**Engineering Job Board**
+
+and a concise summary such as:
+
+"Personalized engineering internships and new-grad opportunities."
+
+Include summary cards showing things such as:
+
+- Total active jobs
+- Jobs added today
+- Jobs added this week
+- Internships
+- New-grad positions
+- Saved jobs
+- Applications submitted
+
+Then show the actual job board.
+
+---
+
+# 4. Job Information
+
+Each job record should store as much of the following as is available:
+
+- Job title
+- Company
+- Company logo if safely available
+- Location
+- Remote / Hybrid / On-site
+- Job category
+- Job subcategory
+- Internship / Co-op / New Grad / Entry Level / Full Time
+- Salary or compensation when provided
+- Date posted
+- Date discovered by my system
+- Source
+- Direct application URL
+- Job description
+- Qualifications
+- Preferred qualifications
+- Technologies / skills mentioned
+- Degree requirements
+- Graduation-year requirements if mentioned
+- Citizenship requirement if mentioned
+- Security-clearance requirement if mentioned
+- Job ID / requisition ID
+- Job posting expiration date if available
+
+Do not fabricate information that the source does not provide.
+
+---
+
+# 5. Sorting
+
+This is extremely important.
+
+Allow me to sort jobs by:
+
+- Newest posted
+- Oldest posted
+- Recently discovered
+- Company name
+- Job title
+- Location
+- Relevance
+- Salary, if salary data exists
+
+The default should be:
+
+**Newest jobs first**
+
+Clearly distinguish between:
+
+**Date Posted**
+
+and
+
+**Date Found**
+
+because the crawler may discover an older posting today.
+
+---
+
+# 6. Filtering
+
+Create a strong filtering system.
+
+### Job Category
+
+Allow filtering by:
+
+- Electrical Engineering
+- Computer Engineering
+- Software Engineering
+- Embedded Systems
+- Firmware
+- Hardware
+- FPGA
+- ASIC / VLSI
+- Semiconductor
+- Robotics
+- Controls
+- Systems
+- Test / Validation
+- RF
+- PCB / Electronics
+- Cybersecurity
+- Data / ML
+- Other Engineering
+
+### Employment Type
+
+- Internship
+- Co-op
+- New Grad
+- Entry Level
+- Full Time
+
+### Work Arrangement
+
+- Remote
+- Hybrid
+- On-site
+
+### Location
+
+Allow:
+
+- Search by city
+- Search by state
+- Search by country
+- Remote only
+
+It would also be useful to have quick filters such as:
+
+- United States
+- Texas
+- California
+- Remote
+
+Make these configurable later.
+
+### Date Posted
+
+Include quick filters:
+
+- Last 24 hours
+- Last 3 days
+- Last 7 days
+- Last 14 days
+- Last 30 days
+
+### Company
+
+Allow selecting one or multiple companies.
+
+### Keyword Search
+
+Create a search box that searches:
+
+- Job titles
+- Company names
+- Job descriptions
+- Skills
+
+Example searches:
+
+"FPGA"
+
+"embedded C"
+
+"computer engineering intern"
+
+"hardware intern"
+
+"software engineer intern"
+
+---
+
+# 7. Relevance Scoring
+
+Create a relevance score for each job.
+
+The score should prioritize jobs that are likely appropriate for an Electrical and Computer Engineering student.
+
+Possible positive signals:
+
+- Electrical Engineering
+- Computer Engineering
+- Software Engineering
+- Embedded
+- Firmware
+- C
+- C++
+- Python
+- Verilog
+- SystemVerilog
+- VHDL
+- FPGA
+- ASIC
+- RTL
+- Digital Design
+- PCB
+- Microcontrollers
+- ARM
+- Robotics
+- Controls
+- Linux
+- Computer Architecture
+- Semiconductor
+- Hardware
+- Signal Processing
+- Test Engineering
+
+Also increase relevance for:
+
+- Internships
+- Co-ops
+- New-grad roles
+- Entry-level roles
+- Roles requiring 0–2 years of experience
+
+Decrease relevance for positions that clearly require:
+
+- 5+ years experience
+- Senior-level experience
+- Staff
+- Principal
+- Manager
+- Director
+
+Show the relevance score in the UI.
+
+Make the scoring algorithm easy for me to modify later.
+
+---
+
+# 8. Automatic Job Discovery
+
+This is one of the most important parts of the project.
+
+The application should **automatically discover new jobs periodically**.
+
+Use legitimate and technically appropriate sources.
+
+Prioritize, where practical:
+
+- Public company career APIs
+- Public ATS endpoints
+- Greenhouse
+- Lever
+- Ashby
+- Workday-compatible approaches where legally and technically practical
+- Company career pages with public structured data
+- Other public job feeds/APIs
+
+Avoid fragile or inappropriate scraping techniques.
+
+Respect:
+
+- robots.txt where relevant
+- website terms
+- rate limits
+- API terms
+
+Do not attempt to bypass CAPTCHAs, authentication systems, anti-bot systems, or access controls.
+
+Build the job ingestion system using a **provider/adapter architecture** so more sources can easily be added later.
+
+For example:
+
+`/lib/jobs/providers/greenhouse.ts`
+
+`/lib/jobs/providers/lever.ts`
+
+`/lib/jobs/providers/ashby.ts`
+
+and so on.
+
+Each provider should normalize results into the application's common Job model.
+
+---
+
+# 9. Company Watchlist
+
+Create a configuration where I can maintain companies I specifically want monitored.
+
+Initially structure it so companies such as the following can easily be added:
+
+- NVIDIA
+- AMD
+- Intel
+- Qualcomm
+- Apple
+- Microsoft
+- Google
+- Amazon
+- Meta
+- Tesla
+- SpaceX
+- Texas Instruments
+- Lockheed Martin
+- Northrop Grumman
+- RTX
+- Boeing
+- Cisco
+- Dell
+- HP
+- IBM
+- Micron
+- Applied Materials
+- Analog Devices
+- NXP
+- Broadcom
+- Marvell
+- Synopsys
+- Cadence
+- Siemens
+- Honeywell
+- GE
+- Eaton
+- Schneider Electric
+- Rockwell Automation
+
+Do not assume all of these companies expose the same job API.
+
+Design individual adapters/configuration when needed.
+
+I should be able to add another company later without redesigning the application.
+
+---
+
+# 10. Automatic Refresh
+
+Set up automatic refreshing.
+
+A reasonable starting point would be approximately every **3–6 hours**, subject to API limits and Vercel limitations.
+
+Use Vercel Cron or another appropriate Vercel-compatible scheduled mechanism.
+
+The refresh process should:
+
+1. Query all configured providers.
+2. Retrieve relevant postings.
+3. Normalize the records.
+4. Deduplicate jobs.
+5. Insert genuinely new jobs.
+6. Update existing jobs if necessary.
+7. Mark removed/expired jobs appropriately.
+8. Record when each source was last checked.
+9. Record errors without crashing the whole refresh process.
+
+Include an admin/debug page showing:
+
+- Last successful refresh
+- Last attempted refresh
+- Jobs found
+- New jobs added
+- Jobs updated
+- Provider errors
+- Source status
+
+---
+
+# 11. Deduplication
+
+A job may appear through multiple sources.
+
+Create solid deduplication logic using combinations such as:
+
+- Company
+- Requisition ID
+- Job ID
+- Job title
+- Location
+- Canonical URL
+
+Do not display the same opening several times if it is clearly the same job.
+
+Prefer the company's direct application link whenever possible.
+
+---
+
+# 12. Saved Jobs
+
+Allow me to save/bookmark jobs.
+
+Each job card should have:
+
+- Save
+- Hide
+- Apply / View Job
+- Mark Applied
+
+Create a personal workflow status system:
+
+- New
+- Interested
+- Saved
+- Applied
+- Interview
+- Offer
+- Rejected
+- Not Interested
+
+---
+
+# 13. Application Tracker
+
+Create an **Applications** page.
+
+For applications, store:
+
+- Company
+- Job title
+- Job URL
+- Date applied
+- Current status
+- Notes
+- Interview date if applicable
+- Follow-up date if applicable
+
+Allow filtering applications by status.
+
+Include simple summary statistics.
+
+---
+
+# 14. Hidden Jobs
+
+If I click **Hide**, remove the job from my normal feed.
+
+Create a setting where I can view hidden jobs and restore them.
+
+---
+
+# 15. Job Detail View
+
+Clicking a job should open either a detailed page or polished side panel.
+
+Show:
+
+- Job title
+- Company
+- Location
+- Work arrangement
+- Position type
+- Date posted
+- Date discovered
+- Relevance score
+- Salary
+- Skills
+- Description
+- Qualifications
+- Source
+- Direct application link
+
+Provide a prominent:
+
+**Apply on Company Website**
+
+button.
+
+Whenever possible, send me directly to the employer's application page rather than a job aggregator.
+
+---
+
+# 16. Skills Extraction
+
+Automatically identify useful technical keywords from job descriptions.
+
+Examples:
+
+- C
+- C++
+- Python
+- Java
+- JavaScript
+- TypeScript
+- React
+- Linux
+- Git
+- MATLAB
+- Simulink
+- Verilog
+- SystemVerilog
+- VHDL
+- FPGA
+- ASIC
+- PCB
+- Altium
+- Cadence
+- ARM
+- STM32
+- Microcontrollers
+- RTOS
+- Embedded Linux
+- ROS
+- AWS
+- Azure
+
+Display these as small tags.
+
+Do not overcomplicate this with a paid AI API unless there is a strong reason. A deterministic keyword extractor is fine for the first version.
+
+---
+
+# 17. Responsive UI
+
+The site should look polished on:
+
+- Desktop
+- Laptop
+- Tablet
+- Mobile
+
+Aim for an interface inspired by professional modern tools such as Linear, Vercel, GitHub, and high-quality SaaS dashboards without copying any site directly.
+
+Use:
+
+- Strong typography
+- Good spacing
+- Subtle borders
+- Cards
+- Clean tables
+- Fast interactions
+- Skeleton loading states
+- Empty states
+- Helpful error states
+
+Support:
+
+- Dark mode
+- Light mode
+
+---
+
+# 18. Table and Card Views
+
+Give me two ways to browse jobs.
+
+### Table View
+
+Best for quickly reviewing many jobs.
+
+Columns could include:
+
+- Company
+- Position
+- Category
+- Location
+- Type
+- Posted
+- Found
+- Match
+- Status
+- Actions
+
+### Card View
+
+Better for browsing jobs visually.
+
+Let me switch between them.
+
+Remember my preference.
+
+---
+
+# 19. Pagination
+
+Do not load thousands of jobs into the browser simultaneously.
+
+Implement appropriate:
+
+- Pagination
+or
+- Infinite scrolling
+
+Choose whichever produces the best UX.
+
+Filtering and sorting should happen efficiently.
+
+---
+
+# 20. Database
+
+Create an appropriate database schema.
+
+Likely models/tables include:
+
+### Job
+
+- id
+- externalId
+- requisitionId
+- company
+- title
+- location
+- category
+- employmentType
+- workArrangement
+- description
+- qualifications
+- skills
+- salaryMin
+- salaryMax
+- salaryCurrency
+- source
+- sourceUrl
+- applyUrl
+- postedAt
+- discoveredAt
+- updatedAt
+- expiresAt
+- relevanceScore
+- active
+
+### SavedJob / JobStatus
+
+Track my personal state.
+
+### Application
+
+Track submitted applications.
+
+### Provider
+
+Track configured job sources.
+
+### RefreshRun
+
+Track crawler/import activity.
+
+Design the final schema based on the selected ORM/database.
+
+Use proper indexes for common filtering and sorting operations.
+
+---
+
+# 21. Authentication
+
+Because this is a personal website, keep authentication simple.
+
+I do not need a large user-management platform.
+
+Protect personal features such as:
+
+- Saved jobs
+- Applications
+- Admin
+- Refresh logs
+- Settings
+
+Choose a simple secure authentication method that works well with Vercel.
+
+Explain exactly how I configure it.
+
+---
+
+# 22. Security
+
+Follow reasonable production security practices.
+
+Specifically:
+
+- Never expose API keys to the browser.
+- Keep secrets in environment variables.
+- Validate server-side inputs.
+- Protect cron endpoints.
+- Protect admin endpoints.
+- Sanitize untrusted job description content.
+- Do not inject raw third-party HTML without sanitization.
+- Prevent arbitrary URL fetching / SSRF.
+- Add appropriate database constraints.
+- Do not commit `.env` files.
+
+Generate an `.env.example`.
+
+---
+
+# 23. Vercel Deployment
+
+This requirement is EXTREMELY IMPORTANT.
+
+The completed project must be designed specifically so I can deploy it to **my own Vercel account**.
+
+After building the site, create a detailed documentation file:
+
+`VERCEL_SETUP.md`
+
+This should be written for someone who understands basic programming but has never deployed this particular project before.
+
+Include a complete walkthrough.
+
+## Vercel Walkthrough
+
+Explain:
+
+### Step 1 — GitHub
+
+How to:
+
+1. Create a GitHub repository.
+2. Push this project to GitHub.
+3. Verify that secrets are NOT committed.
+
+Include the exact terminal commands where appropriate.
+
+### Step 2 — Vercel Account
+
+Explain how to:
+
+1. Go to Vercel.
+2. Sign in/create an account.
+3. Connect GitHub to Vercel.
+4. Import this repository.
+
+### Step 3 — Project Configuration
+
+Explain:
+
+- Framework selection
+- Build settings
+- Node version if relevant
+- Root directory if relevant
+
+### Step 4 — Database
+
+Explain exactly how to create/connect the database chosen for this project.
+
+Give step-by-step instructions.
+
+### Step 5 — Environment Variables
+
+Provide a table containing:
+
+- Environment-variable name
+- What it does
+- Whether it is required
+- Where I obtain the value
+- An example format
+
+Do NOT include actual secrets.
+
+Explain where I enter environment variables inside Vercel.
+
+### Step 6 — Cron Jobs
+
+Explain exactly how automated job refreshing works.
+
+Show:
+
+- The cron configuration
+- The API endpoint invoked
+- How the endpoint is protected
+- How frequently it runs
+- How I can change the refresh frequency
+- How I can manually trigger a refresh for testing
+
+### Step 7 — Deploy
+
+Explain how to:
+
+- Deploy
+- View build logs
+- Diagnose common failures
+- Redeploy
+
+### Step 8 — Custom Domain
+
+Optionally explain how I could later connect a custom domain.
+
+### Step 9 — Updating the Website
+
+Explain the workflow:
+
+edit code → commit → push to GitHub → Vercel automatically redeploys.
+
+### Step 10 — Troubleshooting
+
+Include common problems such as:
+
+- Database connection failure
+- Environment variables missing
+- Cron not running
+- API provider failing
+- Build failure
+- TypeScript errors
+- Vercel deployment failure
+
+---
+
+# 24. Local Development Guide
+
+Create a polished README.
+
+Include:
+
+## Requirements
+
+For example:
+
+- Node.js
+- npm/pnpm
+- Git
+
+## Installation
+
+Provide exact commands.
+
+Example workflow:
+
+```bash
+git clone ...
+cd ...
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Adjust this to match the actual project.
+
+Explain how to open the application locally.
+
+---
+
+# 25. Provider Documentation
+
+Create:
+
+`JOB_SOURCES.md`
+
+For every implemented provider, document:
+
+- Source name
+- Method used
+- API/feed URL pattern if appropriate
+- Authentication requirements
+- Rate-limit considerations
+- Fields retrieved
+- Known limitations
+
+Also explain how I can add another provider.
+
+---
+
+# 26. Settings Page
+
+Create a Settings area where I can eventually control things like:
+
+### Job Preferences
+
+- Desired categories
+- Desired employment types
+- Preferred locations
+- Remote preference
+- Graduation year
+- Experience level
+
+### Keywords
+
+Allow:
+
+**Include keywords**
+
+and
+
+**Exclude keywords**
+
+### Companies
+
+Allow enabling/disabling monitored companies.
+
+### Refresh
+
+Show current refresh configuration and last refresh.
+
+Some infrastructure-level settings may remain code/environment-variable based if editing them from the UI would create security issues.
+
+---
+
+# 27. Useful Student Features
+
+Because this is specifically for an engineering student, include a few useful conveniences.
+
+### Fresh Jobs
+
+Clearly label jobs discovered recently:
+
+- New
+- Found Today
+- Posted Today
+
+### Early Applicant Indicator
+
+If a job appears to have been posted within approximately 24 hours, visually highlight it.
+
+Do NOT claim that I am literally an "early applicant" unless the source provides that information. Instead use wording such as:
+
+**Recently Posted**
+
+### Graduation-Year Detection
+
+If a description contains wording like:
+
+"graduating between December 2026 and May 2027"
+
+extract and display that information when reasonably possible.
+
+### Experience Requirement
+
+Attempt to extract:
+
+- 0 years
+- 0–1 years
+- 0–2 years
+- 1–3 years
+- etc.
+
+Use deterministic parsing where practical.
+
+---
+
+# 28. Performance
+
+Optimize the site for Vercel.
+
+Use:
+
+- Server-side rendering where appropriate
+- Efficient database queries
+- Appropriate caching
+- Pagination
+- Database indexes
+- Minimal client-side JavaScript where practical
+
+Do not create an overly complicated architecture.
+
+---
+
+# 29. Cost
+
+I want this personal project to be as inexpensive as reasonably possible.
+
+Prefer free-tier-compatible services during development.
+
+Before choosing any external service, explain:
+
+- Whether it has a free tier
+- What could cause me to incur charges
+- Whether there is a simpler free alternative
+
+Avoid adding paid APIs unless genuinely necessary.
+
+---
+
+# 30. Testing
+
+Add useful tests for important logic, especially:
+
+- Job normalization
+- Deduplication
+- Category detection
+- Relevance scoring
+- Date parsing
+- Job type detection
+- Skills extraction
+
+Run:
+
+- Type checking
+- Linting
+- Tests
+- Production build
+
+Fix errors before considering the project complete.
+
+---
+
+# 31. Browser Verification
+
+Use your browser capabilities to test the actual application.
+
+Verify:
+
+- Dashboard loads
+- Job list renders
+- Search works
+- Filters work
+- Sorting works
+- Saving jobs works
+- Hiding jobs works
+- Application tracking works
+- Mobile layout works
+- Dark/light mode works
+- Empty states work
+- Error states are reasonable
+
+Do not simply assume that generated code works.
+
+---
+
+# 32. Seed / Demo Data
+
+Because external job providers may not immediately return results during development, create realistic seed data.
+
+Include at least roughly 20–30 fake/example engineering jobs covering:
+
+- SWE internship
+- EE internship
+- CE internship
+- FPGA internship
+- Embedded internship
+- Hardware internship
+- Firmware internship
+- Robotics
+- Semiconductor
+- New-grad software
+- New-grad hardware
+
+Clearly identify seeded/demo data so it cannot be mistaken for real active job postings.
+
+Once live providers work, make it easy to disable seed data.
+
+---
+
+# 33. Code Quality
+
+Maintain a clean project structure.
+
+Use:
+
+- Reusable components
+- Typed interfaces
+- Clear provider abstractions
+- Good naming
+- Reasonable comments
+- Centralized constants/configuration
+
+Avoid:
+
+- Giant components
+- Hard-coded secrets
+- Duplicate logic
+- Unnecessary dependencies
+- Experimental packages unless necessary
+
+---
+
+# 34. Project Documentation
+
+Before finishing, make sure the repository includes:
+
+- `README.md`
+- `VERCEL_SETUP.md`
+- `JOB_SOURCES.md`
+- `.env.example`
+
+Also create:
+
+`ARCHITECTURE.md`
+
+that explains:
+
+- Frontend
+- Backend
+- Database
+- Job ingestion
+- Provider adapters
+- Cron refresh
+- Relevance scoring
+- Authentication
+- Deployment architecture
+
+Include a simple text or Mermaid architecture diagram.
+
+---
+
+# 35. Important Development Workflow
+
+Do not immediately start throwing files together.
+
+Work in this order:
+
+### Phase 1 — Research and Plan
+
+Inspect current documentation for the technologies and job sources being considered.
+
+Determine which job sources can legitimately and reliably be integrated.
+
+Then create a detailed implementation plan.
+
+### Phase 2 — Architecture
+
+Define:
+
+- Stack
+- Database
+- Schema
+- Provider architecture
+- Authentication
+- Cron architecture
+- Deployment architecture
+
+### Phase 3 — UI
+
+Build the dashboard and application tracker using seed data.
+
+### Phase 4 — Backend
+
+Build:
+
+- Database
+- APIs
+- Filtering
+- Sorting
+- Search
+- Personal statuses
+
+### Phase 5 — Job Providers
+
+Implement the safest/reliable job providers available.
+
+Do not invent undocumented APIs.
+
+If a planned provider is unreliable or blocked, document that and continue with supported providers.
+
+### Phase 6 — Automation
+
+Implement scheduled refresh and refresh logs.
+
+### Phase 7 — Testing
+
+Run tests, lint, type checking, and production build.
+
+### Phase 8 — Browser QA
+
+Test important workflows through the browser.
+
+### Phase 9 — Documentation
+
+Write all setup and Vercel instructions.
+
+### Phase 10 — Final Audit
+
+Before declaring completion, verify that a new developer could clone the repository, configure the documented environment variables, deploy it to Vercel, and understand how the automatic job-refresh system works.
+
+---
+
+# 36. Final Response to Me
+
+When you finish, do not simply say "done."
+
+Give me a structured completion report containing:
+
+1. **What you built**
+2. **Technology stack**
+3. **Project/file structure**
+4. **Job sources currently implemented**
+5. **How automatic refreshing works**
+6. **Database used**
+7. **Authentication method**
+8. **How relevance scoring works**
+9. **Tests performed**
+10. **Anything that could not be implemented and why**
+11. **Known limitations**
+12. **Estimated ongoing services/costs**
+13. **Exact next steps for me**
+
+Then give me a section titled:
+
+# CONNECT THIS TO MY VERCEL ACCOUNT
+
+Walk me through the process from beginning to end as if this is my first time connecting this project to Vercel.
+
+Do not skip steps.
+
+If there is any point where I need to click something, create an account, copy an environment variable, authorize GitHub, create a database, or configure a setting, explicitly tell me.
+
+Finally, verify the repository is ready to be pushed and deployed.
+
+---
+
+# Core Principle
+
+I want this to become my personal **engineering opportunity command center**.
+
+Prioritize:
+
+**fresh jobs → good engineering relevance → direct company applications → powerful sorting/filtering → simple personal workflow → reliable automatic refresh → easy Vercel deployment**
+
+Build a solid MVP first rather than sacrificing reliability for unnecessary features.
+
+When you encounter a decision that is not specified above, choose the simplest production-quality solution and document the decision instead of stopping to ask me unnecessary questions.

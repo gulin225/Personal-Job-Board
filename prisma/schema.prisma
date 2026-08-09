@@ -1,0 +1,107 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Job {
+  id                      String    @id @default(uuid())
+  externalId              String?
+  requisitionId           String?
+  company                 String
+  companyLogo             String?
+  title                   String
+  location                String
+  category                String    @default("Other Engineering")
+  subcategory             String?
+  employmentType          String    @default("Full Time")
+  workArrangement         String    @default("On-site")
+  description             String
+  qualifications          String?
+  preferredQualifications String?
+  skills                  String    @default("[]")
+  degreeRequirements      String?
+  graduationYear          String?
+  expYears                String?
+  citizenshipRequirement  String?
+  securityClearance       String?
+  salaryMin               Float?
+  salaryMax               Float?
+  salaryCurrency          String?   @default("USD")
+  source                  String
+  sourceUrl               String?
+  applyUrl                String
+  postedAt                DateTime?
+  discoveredAt            DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+  expiresAt               DateTime?
+  relevanceScore          Int       @default(50)
+  active                  Boolean   @default(true)
+  isSeed                  Boolean   @default(false)
+
+  userState               UserJobState?
+
+  @@index([company])
+  @@index([category])
+  @@index([employmentType])
+  @@index([postedAt])
+  @@index([discoveredAt])
+  @@index([relevanceScore])
+}
+
+model UserJobState {
+  id          String   @id @default(uuid())
+  jobId       String   @unique
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  isSaved     Boolean  @default(false)
+  isHidden    Boolean  @default(false)
+  status      String   @default("New")
+  notes       String?
+  appliedAt   DateTime?
+  interviewAt DateTime?
+  followUpAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isSaved])
+  @@index([isHidden])
+  @@index([status])
+}
+
+model CompanyWatchlist {
+  id          String   @id @default(uuid())
+  companyName String
+  companySlug String   @unique
+  atsProvider String
+  boardUrl    String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model RefreshRun {
+  id          String   @id @default(uuid())
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+  status      String   @default("RUNNING")
+  jobsFound   Int      @default(0)
+  jobsAdded   Int      @default(0)
+  jobsUpdated Int      @default(0)
+  errors      String?
+  logs        RefreshLog[]
+}
+
+model RefreshLog {
+  id           String     @id @default(uuid())
+  refreshRunId String
+  refreshRun   RefreshRun @relation(fields: [refreshRunId], references: [id], onDelete: Cascade)
+  provider     String
+  company      String
+  status       String
+  jobsCount    Int        @default(0)
+  errorMessage String?
+  timestamp    DateTime   @default(now())
+}
