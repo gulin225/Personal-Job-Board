@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Settings, Save, Check, Sliders, Shield, Tag, FileText, Upload, Sparkles, CheckCircle2, Award } from 'lucide-react';
+import { Settings, Save, Check, Sliders, Shield, Tag, FileText, Upload, Sparkles, CheckCircle2 } from 'lucide-react';
 import { CATEGORIES } from '@/lib/jobs/relevance';
 import { parseResumeText, ParsedResume } from '@/lib/jobs/resumeParser';
 
@@ -23,7 +23,7 @@ export default function SettingsPage() {
       employmentTypes: ['Internship', 'Co-op', 'New Grad'],
       preferredLocations: 'United States, Texas, California',
       remoteOnly: false,
-      graduationYear: '2026',
+      graduationYear: '2029',
       includeKeywords: 'Verilog, FPGA, C++, Embedded, RTL, ASIC, Microcontrollers',
       excludeKeywords: 'Senior, Manager, Director, 8+ years',
       resumeText: '',
@@ -52,7 +52,7 @@ export default function SettingsPage() {
       const updatedPrefs = {
         ...preferences,
         includeKeywords: parsed.extractedSkills.join(', '),
-        graduationYear: parsed.gradYear || preferences.graduationYear,
+        graduationYear: parsed.gradYear || preferences.graduationYear || '2029',
         categories: parsed.detectedCategories.length > 0 ? parsed.detectedCategories : preferences.categories,
         employmentTypes: parsed.detectedRoles.length > 0 ? parsed.detectedRoles : preferences.employmentTypes,
         degree: parsed.degree || preferences.degree,
@@ -87,7 +87,7 @@ export default function SettingsPage() {
           Resume Parser & Personal Preferences
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Upload your resume to automatically extract skills, graduation year, and calculate 100% personalized job match scores.
+          Upload your resume to automatically extract skills, graduation year (e.g. 2029), and calculate 100% personalized job match scores.
         </p>
       </div>
 
@@ -198,12 +198,15 @@ export default function SettingsPage() {
               <select
                 value={preferences.graduationYear}
                 onChange={(e) => setPreferences({ ...preferences, graduationYear: e.target.value })}
-                className="w-full bg-background border border-border rounded-lg p-2.5 text-xs text-foreground"
+                className="w-full bg-background border border-border rounded-lg p-2.5 text-xs text-foreground cursor-pointer"
               >
+                <option value="2024">2024</option>
                 <option value="2025">2025</option>
                 <option value="2026">2026</option>
                 <option value="2027">2027</option>
                 <option value="2028">2028</option>
+                <option value="2029">2029</option>
+                <option value="2030">2030+</option>
               </select>
             </div>
 

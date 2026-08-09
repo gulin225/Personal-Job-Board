@@ -44,11 +44,11 @@ export default function DashboardPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [selectedJob, setSelectedJob] = useState<JobItem | null>(null);
 
-  // Filters state
+  // Multi-select Filters state
   const [filters, setFilters] = useState({
     search: '',
-    category: '',
-    employmentType: '',
+    categories: [] as string[],
+    employmentTypes: [] as string[],
     workArrangement: '',
     location: '',
     datePostedDays: '',
@@ -76,8 +76,12 @@ export default function DashboardPage() {
       });
 
       if (filters.search) params.append('search', filters.search);
-      if (filters.category) params.append('category', filters.category);
-      if (filters.employmentType) params.append('employmentType', filters.employmentType);
+      if (filters.categories && filters.categories.length > 0) {
+        params.append('category', filters.categories.join(','));
+      }
+      if (filters.employmentTypes && filters.employmentTypes.length > 0) {
+        params.append('employmentType', filters.employmentTypes.join(','));
+      }
       if (filters.workArrangement) params.append('workArrangement', filters.workArrangement);
       if (filters.location) params.append('location', filters.location);
       if (filters.datePostedDays) params.append('datePostedDays', filters.datePostedDays);
@@ -99,6 +103,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchJobs();
+    // Auto live refresh polling every 60 seconds
+    const interval = setInterval(fetchJobs, 60000);
+    return () => clearInterval(interval);
   }, [fetchJobs]);
 
   const handleTriggerLiveSync = async () => {
@@ -108,7 +115,7 @@ export default function DashboardPage() {
       const res = await fetch('/api/cron/refresh', { method: 'POST' });
       const data = await res.json();
       if (data.success) {
-        setSyncToast(`Discovered ${data.jobsFound || 0} live jobs across 32+ companies (${data.jobsAdded || 0} new added)!`);
+        setSyncToast(`Discovered ${data.jobsFound || 0} live jobs across 50+ S&P 500 companies (${data.jobsAdded || 0} new added)!`);
         await fetchJobs();
       } else {
         setSyncToast('Live refresh complete.');
@@ -124,8 +131,8 @@ export default function DashboardPage() {
   const handleResetFilters = () => {
     setFilters({
       search: '',
-      category: '',
-      employmentType: '',
+      categories: [],
+      employmentTypes: [],
       workArrangement: '',
       location: '',
       datePostedDays: '',
@@ -196,21 +203,21 @@ export default function DashboardPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
             Engineering Job Board
             <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center gap-1">
-              <Sparkles className="w-3 h-3" /> Live
+              <Sparkles className="w-3 h-3" /> Live Auto-Sync
             </span>
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Personalized engineering internships, co-ops, and new-grad opportunities across 32+ companies.
+            Personalized engineering internships, co-ops, and new-grad opportunities across 50+ S&P 500 companies.
           </p>
         </div>
 
         <button
           onClick={handleTriggerLiveSync}
           disabled={refreshingLive}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-blue-500/20 transition-all disabled:opacity-50 shrink-0"
+          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-blue-500/20 transition-all disabled:opacity-50 shrink-0 cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${refreshingLive ? 'animate-spin' : ''}`} />
-          <span>{refreshingLive ? 'Scanning 32+ Companies...' : 'Fetch Fresh Live Jobs'}</span>
+          <span>{refreshingLive ? 'Scanning 50+ Companies...' : 'Fetch Fresh Live Jobs'}</span>
         </button>
       </div>
 
@@ -278,7 +285,7 @@ export default function DashboardPage() {
           </p>
           <button
             onClick={handleResetFilters}
-            className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-colors"
+            className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
           >
             Reset All Filters
           </button>
@@ -320,7 +327,7 @@ export default function DashboardPage() {
               <button
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="p-2 rounded-lg border border-border disabled:opacity-40 hover:bg-muted text-xs font-medium flex items-center gap-1 transition-colors"
+                className="p-2 rounded-lg border border-border disabled:opacity-40 hover:bg-muted text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Previous</span>
@@ -331,7 +338,7 @@ export default function DashboardPage() {
               <button
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="p-2 rounded-lg border border-border disabled:opacity-40 hover:bg-muted text-xs font-medium flex items-center gap-1 transition-colors"
+                className="p-2 rounded-lg border border-border disabled:opacity-40 hover:bg-muted text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <span>Next</span>
                 <ChevronRight className="w-4 h-4" />

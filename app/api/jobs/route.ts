@@ -10,16 +10,20 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
 
     const search = searchParams.get('search') || '';
-    const category = searchParams.get('category') || '';
-    const employmentType = searchParams.get('employmentType') || '';
+    const rawCategory = searchParams.get('category') || '';
+    const rawEmploymentType = searchParams.get('employmentType') || '';
     const workArrangement = searchParams.get('workArrangement') || '';
     const location = searchParams.get('location') || '';
     const company = searchParams.get('company') || '';
     const datePostedDays = searchParams.get('datePostedDays');
-    const viewTab = searchParams.get('tab') || 'all'; // 'all', 'saved', 'hidden', 'applications'
-    const sortBy = searchParams.get('sortBy') || 'newest'; // 'newest', 'oldest', 'relevance', 'company', 'title', 'discovered'
+    const viewTab = searchParams.get('tab') || 'all';
+    const sortBy = searchParams.get('sortBy') || 'newest';
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '20');
+
+    // Parse multi-select arrays
+    const categories = rawCategory ? rawCategory.split(',').map((c) => c.trim()).filter(Boolean) : [];
+    const employmentTypes = rawEmploymentType ? rawEmploymentType.split(',').map((e) => e.trim()).filter(Boolean) : [];
 
     // Build filter conditions
     const where: any = { active: true };
@@ -35,8 +39,12 @@ export async function GET(req: NextRequest) {
       ];
     }
 
-    if (category) where.category = category;
-    if (employmentType) where.employmentType = employmentType;
+    if (categories.length === 1) where.category = categories[0];
+    else if (categories.length > 1) where.category = { in: categories };
+
+    if (employmentTypes.length === 1) where.employmentType = employmentTypes[0];
+    else if (employmentTypes.length > 1) where.employmentType = { in: employmentTypes };
+
     if (workArrangement) where.workArrangement = workArrangement;
     if (company) where.company = { contains: company };
 
@@ -103,7 +111,7 @@ export async function GET(req: NextRequest) {
 
       const seedFormatted = SEED_JOBS.map((j) => ({
         ...j,
-        id: j.externalId,
+        id: j.externalId || 'seed-job',
         discoveredAt: new Date().toISOString(),
         postedAt: j.postedAt ? new Date(j.postedAt).toISOString() : new Date().toISOString(),
         userState: { isSaved: false, isHidden: false, status: 'New' },
@@ -111,8 +119,8 @@ export async function GET(req: NextRequest) {
 
       let allMemory = [...liveFormatted, ...seedFormatted];
 
-      if (category) allMemory = allMemory.filter((j) => j.category === category);
-      if (employmentType) allMemory = allMemory.filter((j) => j.employmentType === employmentType);
+      if (categories.length > 0) allMemory = allMemory.filter((j) => categories.includes(j.category));
+      if (employmentTypes.length > 0) allMemory = allMemory.filter((j) => employmentTypes.includes(j.employmentType));
       if (workArrangement) allMemory = allMemory.filter((j) => j.workArrangement === workArrangement);
       if (search) {
         const s = search.toLowerCase();

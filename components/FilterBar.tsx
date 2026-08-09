@@ -1,13 +1,14 @@
 'use client';
 
-import { Search, LayoutGrid, Table as TableIcon, Filter, X, MapPin, Calendar, Clock } from 'lucide-react';
+import { useState } from 'react';
+import { Search, LayoutGrid, Table as TableIcon, Filter, X, Check, ChevronDown } from 'lucide-react';
 import { CATEGORIES } from '@/lib/jobs/relevance';
 
 interface FilterBarProps {
   filters: {
     search: string;
-    category: string;
-    employmentType: string;
+    categories: string[];
+    employmentTypes: string[];
     workArrangement: string;
     location: string;
     datePostedDays: string;
@@ -20,7 +21,10 @@ interface FilterBarProps {
 }
 
 export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset }: FilterBarProps) {
-  const employmentTypes = ['Internship', 'Co-op', 'New Grad', 'Entry Level', 'Full Time'];
+  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
+  const [showEmploymentDropdown, setShowEmploymentDropdown] = useState(false);
+
+  const availableEmploymentTypes = ['Internship', 'Co-op', 'New Grad', 'Entry Level', 'Full Time'];
   const workArrangements = ['Remote', 'Hybrid', 'On-site'];
   const dateRanges = [
     { label: 'Last 24h', value: '1' },
@@ -36,10 +40,22 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
     { label: 'Remote', value: 'Remote' },
   ];
 
+  const toggleCategory = (cat: string) => {
+    const current = filters.categories || [];
+    const updated = current.includes(cat) ? current.filter((c) => c !== cat) : [...current, cat];
+    setFilters({ ...filters, categories: updated });
+  };
+
+  const toggleEmploymentType = (type: string) => {
+    const current = filters.employmentTypes || [];
+    const updated = current.includes(type) ? current.filter((t) => t !== type) : [...current, type];
+    setFilters({ ...filters, employmentTypes: updated });
+  };
+
   const hasActiveFilters =
     filters.search ||
-    filters.category ||
-    filters.employmentType ||
+    (filters.categories && filters.categories.length > 0) ||
+    (filters.employmentTypes && filters.employmentTypes.length > 0) ||
     filters.workArrangement ||
     filters.location ||
     filters.datePostedDays;
@@ -115,33 +131,91 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
           <span>Filters:</span>
         </div>
 
-        {/* Category Select */}
-        <select
-          value={filters.category}
-          onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-          className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground focus:outline-none cursor-pointer"
-        >
-          <option value="">All Categories ({CATEGORIES.length})</option>
-          {CATEGORIES.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
+        {/* Multi-Select Category Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => {
+              setShowCategoryDropdown(!showCategoryDropdown);
+              setShowEmploymentDropdown(false);
+            }}
+            className="flex items-center gap-1.5 bg-background border border-border rounded-lg px-3 py-1.5 text-xs font-medium text-foreground hover:border-blue-500/40 cursor-pointer"
+          >
+            <span>
+              {filters.categories.length === 0
+                ? 'All Categories'
+                : `Categories (${filters.categories.length})`}
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+          </button>
 
-        {/* Employment Type */}
-        <select
-          value={filters.employmentType}
-          onChange={(e) => setFilters({ ...filters, employmentType: e.target.value })}
-          className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground focus:outline-none cursor-pointer"
-        >
-          <option value="">All Employment Types</option>
-          {employmentTypes.map((type) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </select>
+          {showCategoryDropdown && (
+            <div className="absolute left-0 top-full mt-1.5 w-64 max-h-72 overflow-y-auto bg-card border border-border rounded-xl shadow-2xl p-2 z-50 animate-in fade-in">
+              <div className="text-[11px] font-bold text-muted-foreground px-2 py-1 uppercase tracking-wider border-b border-border mb-1">
+                Multi-Select Categories
+              </div>
+              {CATEGORIES.map((cat) => {
+                const isSelected = filters.categories.includes(cat);
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => toggleCategory(cat)}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left ${
+                      isSelected
+                        ? 'bg-blue-600/10 text-blue-400 font-semibold'
+                        : 'text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <span>{cat}</span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-blue-500" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Multi-Select Employment Type Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => {
+              setShowEmploymentDropdown(!showEmploymentDropdown);
+              setShowCategoryDropdown(false);
+            }}
+            className="flex items-center gap-1.5 bg-background border border-border rounded-lg px-3 py-1.5 text-xs font-medium text-foreground hover:border-blue-500/40 cursor-pointer"
+          >
+            <span>
+              {filters.employmentTypes.length === 0
+                ? 'All Job Types'
+                : `Job Types (${filters.employmentTypes.length})`}
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+          </button>
+
+          {showEmploymentDropdown && (
+            <div className="absolute left-0 top-full mt-1.5 w-56 bg-card border border-border rounded-xl shadow-2xl p-2 z-50 animate-in fade-in">
+              <div className="text-[11px] font-bold text-muted-foreground px-2 py-1 uppercase tracking-wider border-b border-border mb-1">
+                Multi-Select Job Types
+              </div>
+              {availableEmploymentTypes.map((type) => {
+                const isSelected = filters.employmentTypes.includes(type);
+                return (
+                  <button
+                    key={type}
+                    onClick={() => toggleEmploymentType(type)}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left ${
+                      isSelected
+                        ? 'bg-purple-500/10 text-purple-400 font-semibold'
+                        : 'text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <span>{type}</span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-purple-400" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {/* Work Arrangement */}
         <select
@@ -198,10 +272,40 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
             className="flex items-center gap-1 text-xs text-rose-500 hover:text-rose-600 font-medium px-2 py-1 rounded-lg hover:bg-rose-500/10 transition-colors ml-2"
           >
             <X className="w-3.5 h-3.5" />
-            Clear
+            Clear All
           </button>
         )}
       </div>
+
+      {/* Selected Filter Tags Pills */}
+      {(filters.categories.length > 0 || filters.employmentTypes.length > 0) && (
+        <div className="flex flex-wrap items-center gap-1.5 pt-2">
+          <span className="text-[11px] text-muted-foreground font-semibold">Active Tags:</span>
+          {filters.categories.map((cat) => (
+            <span
+              key={cat}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20"
+            >
+              {cat}
+              <button onClick={() => toggleCategory(cat)} className="hover:text-white">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          ))}
+
+          {filters.employmentTypes.map((type) => (
+            <span
+              key={type}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20"
+            >
+              {type}
+              <button onClick={() => toggleEmploymentType(type)} className="hover:text-white">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
