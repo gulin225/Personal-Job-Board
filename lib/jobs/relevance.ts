@@ -23,6 +23,14 @@ export const CATEGORIES = [
 
 export type JobCategory = typeof CATEGORIES[number];
 
+export interface UserProfile {
+  targetSkills?: string[];
+  degree?: string;
+  targetRoles?: string[];
+  targetCategories?: string[];
+  gradYear?: string;
+}
+
 export function detectCategory(title: string, description: string): JobCategory {
   const combined = `${title} ${description}`.toLowerCase();
 
@@ -65,36 +73,85 @@ export function detectEmploymentType(title: string, description: string): 'Inter
   return 'Full Time';
 }
 
-export function calculateRelevanceScore(job: {
-  title: string;
-  description: string;
-  category?: string;
-  employmentType?: string;
-}): number {
+export function calculateRelevanceScore(
+  job: {
+    title: string;
+    description: string;
+    category?: string;
+    employmentType?: string;
+  },
+  userProfile?: UserProfile
+): number {
   let score = 50;
   const text = `${job.title} ${job.description}`.toLowerCase();
   const title = job.title.toLowerCase();
 
-  // High relevance ECE title terms
-  if (/\b(electrical|computer|software|embedded|firmware|hardware|fpga|asic|rtl|robotics|controls|semiconductor)\b/.test(title)) {
-    score += 20;
+  // If user provided profile preferences, calculate personalized match score
+  if (userProfile && (userProfile.targetSkills?.length || userProfile.targetRoles?.length || userProfile.gradYear)) {
+    let personalizedPoints = 0;
+    let maxPoints = 0;
+
+    // 1. Skill Overlap Match (40% weight)
+    if (userProfile.targetSkills && userProfile.targetSkills.length > 0) {
+      maxPoints += 40;
+      const jobSkills = extractSkills(`${job.title} ${job.description}`);
+      const jobSkillsLower = new Set(jobSkills.map((s) => s.toLowerCase()));
+      const matched = userProfile.targetSkills.filter((sk) => jobSkillsLower.has(sk.toLowerCase()));
+      const ratio = matched.length / userProfile.targetSkills.length;
+      personalizedPoints += Math.round(ratio * 40);
+    }
+
+    // 2. Role Type Match (30% weight)
+    if (userProfile.targetRoles && userProfile.targetRoles.length > 0) {
+      maxPoints += 30;
+      const empType = job.employmentType || detectEmploymentType(job.title, job.description);
+      if (userProfile.targetRoles.includes(empType)) {
+        personalizedPoints += 30;
+      }
+    }
+
+    // 3. Category Match (20% weight)
+    if (userProfile.targetCategories && userProfile.targetCategories.length > 0) {
+      maxPoints += 20;
+      const cat = job.category || detectCategory(job.title, job.description);
+      if (userProfile.targetCategories.includes(cat)) {
+        personalizedPoints += 20;
+      }
+    }
+
+    // 4. Graduation Year Match (10% weight)
+    if (userProfile.gradYear) {
+      maxPoints += 10;
+      if (text.includes(userProfile.gradYear)) {
+        personalizedPoints += 10;
+      }
+    }
+
+    if (maxPoints > 0) {
+      score = Math.round((personalizedPoints / maxPoints) * 100);
+    }
+  } else {
+    // High relevance ECE title terms
+    if (/\b(electrical|computer|software|embedded|firmware|hardware|fpga|asic|rtl|robotics|controls|semiconductor)\b/.test(title)) {
+      score += 20;
+    }
+
+    // Student / Early career boosts
+    if (/\bintern(?:ship)?\b/.test(title)) score += 25;
+    if (/\bco-?op\b/.test(title)) score += 25;
+    if (/\bnew grad(?:uate)?\b|\buniversity hire\b/.test(title)) score += 20;
+    if (/\bentry[- ]level\b/.test(title)) score += 15;
+
+    // Key ECE skills boost
+    const skills = extractSkills(job.description);
+    score += Math.min(skills.length * 3, 20);
   }
-
-  // Student / Early career boosts
-  if (/\bintern(?:ship)?\b/.test(title)) score += 25;
-  if (/\bco-?op\b/.test(title)) score += 25;
-  if (/\bnew grad(?:uate)?\b|\buniversity hire\b/.test(title)) score += 20;
-  if (/\bentry[- ]level\b/.test(title)) score += 15;
-
-  // Key ECE skills boost
-  const skills = extractSkills(job.description);
-  score += Math.min(skills.length * 3, 20);
 
   // Negative signals (Senior, Staff, Principal, Lead, Manager, Director)
   if (/\b(senior|sr\.|staff|principal|lead|director|manager|head of|vp|5\+ years|8\+ years|10\+ years)\b/.test(title)) {
-    score -= 45;
+    score -= 40;
   } else if (/\b(5\+ years|7\+ years|8\+ years|10\+ years)\b/.test(text)) {
-    score -= 25;
+    score -= 20;
   }
 
   // Non-engineering roles penalty
