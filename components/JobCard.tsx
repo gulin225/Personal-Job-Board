@@ -152,8 +152,11 @@ export function JobCard({ job, onSelectJob, onToggleSave, onToggleHide, onUpdate
           )}
 
           {job.graduationYear && (
-            <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">
-              Grad {job.graduationYear}
+            <span
+              title={`This job targets the ${job.graduationYear} graduating class`}
+              className="px-2 py-0.5 rounded-md text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20"
+            >
+              Hiring Class {job.graduationYear}
             </span>
           )}
         </div>

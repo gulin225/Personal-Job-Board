@@ -141,11 +141,15 @@ export function JobDrawer({ job, onClose, onToggleSave, onToggleHide, onUpdateSt
               )}
 
               {job.graduationYear && (
-                <div className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20 text-xs font-semibold flex items-center gap-1.5">
+                <div
+                  title="This is the graduating class the job targets — not your personal graduation year"
+                  className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20 text-xs font-semibold flex items-center gap-1.5"
+                >
                   <GraduationCap className="w-4 h-4" />
-                  Graduation Year: {job.graduationYear}
+                  Hiring Class: {job.graduationYear}
                 </div>
               )}
+
 
               {job.expYears && (
                 <div className="px-3 py-1.5 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs font-semibold flex items-center gap-1.5">
