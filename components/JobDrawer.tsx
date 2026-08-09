@@ -31,13 +31,10 @@ export function JobDrawer({ job, onClose, onToggleSave, onToggleHide, onUpdateSt
 
   const logoUrl = job.companyLogo || getCompanyLogoUrl(job.company);
 
-  const isRecentlyPosted = job.postedAt
-    ? (Date.now() - new Date(job.postedAt).getTime()) < 24 * 60 * 60 * 1000
-    : false;
+  const freshnessDate = job.postedAt || job.discoveredAt;
+  const isRecent = (Date.now() - new Date(freshnessDate).getTime()) < 24 * 60 * 60 * 1000;
 
-  const formattedPosted = job.postedAt
-    ? new Date(job.postedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-    : 'Recently';
+  const formattedPosted = new Date(freshnessDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
   const formattedDiscovered = new Date(job.discoveredAt).toLocaleDateString('en-US', {
     month: 'short',
@@ -63,9 +60,9 @@ export function JobDrawer({ job, onClose, onToggleSave, onToggleHide, onUpdateSt
                 {job.relevanceScore}% ECE Match
               </span>
 
-              {isRecentlyPosted && (
+              {isRecent && (
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" /> Recently Posted
+                  <Sparkles className="w-3 h-3" /> Recently {job.postedAt ? 'Posted' : 'Discovered'}
                 </span>
               )}
             </div>
@@ -136,7 +133,7 @@ export function JobDrawer({ job, onClose, onToggleSave, onToggleHide, onUpdateSt
               <span className="text-xs font-semibold text-foreground">{job.employmentType}</span>
             </div>
             <div>
-              <span className="text-[11px] text-muted-foreground font-medium block">Date Posted</span>
+              <span className="text-[11px] text-muted-foreground font-medium block">{job.postedAt ? 'Date Posted' : 'Date Discovered'}</span>
               <span className="text-xs font-semibold text-foreground">{formattedPosted}</span>
             </div>
             <div>

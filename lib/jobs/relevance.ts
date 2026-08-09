@@ -1,4 +1,5 @@
-import { extractSkills } from './skills';
+import { detectExperienceYears, extractSkills } from './skills';
+import { hasSeniorTitle } from './experience';
 
 export const CATEGORIES = [
   'Electrical Engineering',
@@ -64,12 +65,17 @@ export function detectCategory(title: string, description: string): JobCategory 
 }
 
 export function detectEmploymentType(title: string, description: string): 'Internship' | 'Co-op' | 'New Grad' | 'Entry Level' | 'Full Time' {
-  const combined = `${title} ${description}`.toLowerCase();
+  const normalizedTitle = title.toLowerCase();
 
-  if (/\bintern(?:ship)?\b/i.test(combined)) return 'Internship';
-  if (/\bco-?op\b/i.test(combined)) return 'Co-op';
-  if (/\bnew grad(?:uate)?\b|\buniversity hire\b|\b202[567] grad\b/i.test(combined)) return 'New Grad';
-  if (/\bentry[- ]level\b|\bjunior\b|\b0\s*[-–—]\s*2 years\b/i.test(combined)) return 'Entry Level';
+  if (/\bintern(?:ship)?\b/i.test(normalizedTitle)) return 'Internship';
+  if (/\bco-?op\b/i.test(normalizedTitle)) return 'Co-op';
+  if (/\bnew grad(?:uate)?\b|\buniversity hire\b|\bgraduate (?:program|engineer)\b/i.test(normalizedTitle)) return 'New Grad';
+  if (/\bentry[- ]level\b|\bjunior\b/i.test(normalizedTitle) && !hasSeniorTitle(title)) return 'Entry Level';
+
+  const experience = detectExperienceYears(description);
+  if (!hasSeniorTitle(title) && ['0-2 years', '1+ years', '2+ years'].includes(experience || '')) {
+    return 'Entry Level';
+  }
   return 'Full Time';
 }
 

@@ -68,10 +68,20 @@ export function detectGraduationYear(text: string): string | undefined {
 
 export function detectExperienceYears(text: string): string | undefined {
   if (!text) return undefined;
-  if (/\b(?:0|zero)\s*(?:-|–|—|to)?\s*(?:1|2|two)?\s*years?\s*(?:of)?\s*experience\b/i.test(text) || /\bentry[- ]level\b/i.test(text) || /\bintern(?:ship)?\b/i.test(text)) {
+
+  // An unrelated mention of an internship or "entry-level" tooling must not
+  // override an explicit experience requirement for the role.
+  const minimums = Array.from(text.matchAll(
+    /\b(\d{1,2})\s*(?:\+|[-–—]\s*\d{1,2}|to\s+\d{1,2})?\s*years?\s+(?:of\s+)?(?:\w+\s+){0,3}experience\b/gi,
+  )).map((match) => Number.parseInt(match[1], 10));
+
+  if (minimums.length) {
+    const minimum = Math.max(...minimums);
+    return minimum === 0 ? '0-2 years' : `${minimum}+ years`;
+  }
+
+  if (/\b(?:zero|0)\s*(?:[-–—]|to)?\s*(?:1|2|two)?\s*years?\s+(?:of\s+)?experience\b/i.test(text)) {
     return '0-2 years';
   }
-  const match = text.match(/(\d+)\s*(?:\+|-\s*\d+)?\s*years?\s*(?:of)?\s*(?:relevant)?\s*experience/i);
-  if (match) return `${match[1]}+ years`;
   return undefined;
 }

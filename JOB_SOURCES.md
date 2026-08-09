@@ -10,7 +10,9 @@ No CAPTCHA, authentication, access control, or anti-bot mechanism is bypassed. R
 
 ## Verified default boards
 
-The default list in `lib/jobs/providers/eceFeeds.ts` was endpoint-verified on 2026-08-09. It includes SpaceX, Astranis, Relativity Space, Waymo, Nuro, Verkada, Samsara, Cloudflare, Databricks, Stripe, Figma, Scale AI, Palantir, and Linear. A successful endpoint does not guarantee it will always remain available or contain relevant openings.
+The default list in `lib/jobs/providers/eceFeeds.ts` was endpoint-verified on 2026-08-09. It contains verified Greenhouse, Lever, and Ashby boards for aerospace, robotics, hardware, semiconductor-adjacent, and software companies. The code list is authoritative; legacy database watchlist rows are ignored because older versions populated guessed ATS tokens. A successful endpoint does not guarantee it will always remain available or contain relevant openings.
+
+Greenhouse does not expose a reliable original posting timestamp. For those jobs, date filters and labels use the first time this application discovered the posting. Lever and Ashby dates continue to use their published timestamps.
 
 ## Adding a company
 

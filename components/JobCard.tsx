@@ -54,10 +54,8 @@ export function JobCard({ job, onSelectJob, onToggleSave, onToggleHide, onUpdate
   const isHidden = job.userState?.isHidden ?? false;
   const logoUrl = !logoError && job.companyLogo ? job.companyLogo : getCompanyLogoUrl(job.company);
 
-  // Calculate early applicant highlight (< 24h)
-  const isRecentlyPosted = job.postedAt
-    ? (Date.now() - new Date(job.postedAt).getTime()) < 24 * 60 * 60 * 1000
-    : false;
+  const freshnessDate = job.postedAt || job.discoveredAt;
+  const isRecent = (Date.now() - new Date(freshnessDate).getTime()) < 24 * 60 * 60 * 1000;
 
   const getRelevanceBadgeColor = (score: number) => {
     if (score >= 90) return 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30';
@@ -66,9 +64,8 @@ export function JobCard({ job, onSelectJob, onToggleSave, onToggleHide, onUpdate
     return 'bg-slate-500/10 text-slate-400 border-slate-500/30';
   };
 
-  const formattedDate = job.postedAt
-    ? new Date(job.postedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    : 'Recently';
+  const formattedDate = new Date(freshnessDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const freshnessLabel = job.postedAt ? 'Posted' : 'Discovered';
 
   return (
     <div
@@ -119,10 +116,10 @@ export function JobCard({ job, onSelectJob, onToggleSave, onToggleHide, onUpdate
             </span>
 
             {/* Early Applicant Badge */}
-            {isRecentlyPosted && (
+            {isRecent && (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center gap-1">
                 <Sparkles className="w-3 h-3" />
-                Recently Posted
+                Recently {job.postedAt ? 'Posted' : 'Discovered'}
               </span>
             )}
           </div>
@@ -184,7 +181,7 @@ export function JobCard({ job, onSelectJob, onToggleSave, onToggleHide, onUpdate
         <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1">
             <Calendar className="w-3 h-3" />
-            Posted {formattedDate}
+            {freshnessLabel} {formattedDate}
           </span>
           <span>•</span>
           <span className="capitalize">{job.source}</span>

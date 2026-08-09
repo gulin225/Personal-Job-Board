@@ -6,7 +6,13 @@ import { WatchlistCompany } from '../types';
  */
 export const WATCHLIST_COMPANIES: WatchlistCompany[] = [
   { companyName: 'SpaceX', companySlug: 'spacex', atsProvider: 'greenhouse' },
+  { companyName: 'Anduril Industries', companySlug: 'andurilindustries', atsProvider: 'greenhouse' },
   { companyName: 'Astranis', companySlug: 'astranis', atsProvider: 'greenhouse' },
+  { companyName: 'Zipline', companySlug: 'flyzipline', atsProvider: 'greenhouse' },
+  { companyName: 'Formlabs', companySlug: 'formlabs', atsProvider: 'greenhouse' },
+  { companyName: 'Figure AI', companySlug: 'figureai', atsProvider: 'greenhouse' },
+  { companyName: 'Redwood Materials', companySlug: 'redwoodmaterials', atsProvider: 'greenhouse' },
+  { companyName: 'Lucid Motors', companySlug: 'lucidmotors', atsProvider: 'greenhouse' },
   { companyName: 'Relativity Space', companySlug: 'relativity', atsProvider: 'greenhouse' },
   { companyName: 'Waymo', companySlug: 'waymo', atsProvider: 'greenhouse' },
   { companyName: 'Nuro', companySlug: 'nuro', atsProvider: 'greenhouse' },
@@ -19,4 +25,9 @@ export const WATCHLIST_COMPANIES: WatchlistCompany[] = [
   { companyName: 'Scale AI', companySlug: 'scaleai', atsProvider: 'greenhouse' },
   { companyName: 'Palantir Technologies', companySlug: 'palantir', atsProvider: 'lever' },
   { companyName: 'Linear', companySlug: 'linear', atsProvider: 'ashby' },
+  { companyName: 'OpenAI', companySlug: 'openai', atsProvider: 'ashby' },
+  { companyName: 'Shield AI', companySlug: 'shield-ai', atsProvider: 'ashby' },
+  { companyName: 'Skydio', companySlug: 'skydio', atsProvider: 'ashby' },
+  { companyName: 'Saronic', companySlug: 'saronic', atsProvider: 'ashby' },
+  { companyName: 'Ramp', companySlug: 'ramp', atsProvider: 'ashby' },
 ];

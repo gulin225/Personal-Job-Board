@@ -109,15 +109,24 @@ export async function runJobRefresh(options?: { manual?: boolean }) {
   const errors: string[] = [];
 
   try {
-    const databaseWatchlist = await prisma.companyWatchlist.findMany({ where: { active: true } });
-    const activeCompanies = databaseWatchlist.length ? databaseWatchlist : WATCHLIST_COMPANIES;
+    // Legacy database rows contain guessed ATS tokens from early versions.
+    // Use the endpoint-verified list until custom boards have validation UI.
+    const activeCompanies = WATCHLIST_COMPANIES;
+    const activeCompanySources = activeCompanies.map((company) => ({
+      company: company.companyName,
+      source: company.atsProvider,
+    }));
+    await prisma.job.updateMany({
+      where: { active: true, NOT: { OR: activeCompanySources } },
+      data: { active: false },
+    });
     const existingJobs = await prisma.job.findMany({
       select: { id: true, source: true, externalId: true, requisitionId: true, company: true, title: true, location: true, applyUrl: true },
     });
     const existingByFingerprint = new Map(existingJobs.map((job) => [generateJobFingerprint(job), job]));
     const existingSourceIds = new Set(existingJobs.map((job) => `${job.source}:${job.externalId || ''}`));
     const seenInRun = new Set<string>();
-    const results = await fetchInBatches(activeCompanies as typeof WATCHLIST_COMPANIES);
+    const results = await fetchInBatches(activeCompanies);
 
     for (const result of results) {
       await prisma.refreshLog.create({
@@ -138,7 +147,7 @@ export async function runJobRefresh(options?: { manual?: boolean }) {
 
       successfulProviders += 1;
 
-      const relevantJobs = result.jobs.filter((job) => isRelevantJob(job.category, job.relevanceScore ?? 50));
+      const relevantJobs = result.jobs.filter((job) => isRelevantJob(job.title, job.category, job.relevanceScore ?? 50));
       totalJobsFound += relevantJobs.length;
       const source = relevantJobs[0]?.source || result.provider.toLowerCase();
       await prisma.job.updateMany({ where: { company: result.company, source }, data: { active: false } });

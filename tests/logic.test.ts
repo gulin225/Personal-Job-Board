@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { extractSkills, detectGraduationYear, detectExperienceYears } from '../lib/jobs/skills';
 import { detectCategory, detectEmploymentType, calculateRelevanceScore } from '../lib/jobs/relevance';
 import { generateJobFingerprint, deduplicateJobs } from '../lib/jobs/deduplication';
-import { parseSafeDate, requireHttpsUrl, stripHtml } from '../lib/jobs/validation';
+import { isRelevantJob, parseSafeDate, requireHttpsUrl, stripHtml } from '../lib/jobs/validation';
 import { acceptedExperienceLabels, hasSeniorTitle } from '../lib/jobs/experience';
 
 describe('ECE Skills Extraction', () => {
@@ -139,10 +139,35 @@ describe('Provider input validation', () => {
   });
 });
 
+describe('Engineering relevance gate', () => {
+  it('rejects nontechnical roles even when descriptions caused a technical category', () => {
+    expect(isRelevantJob('Manager, Inside Sales', 'Software Engineering', 75)).toBe(false);
+    expect(isRelevantJob('Associate Recruiter', 'Hardware', 70)).toBe(false);
+    expect(isRelevantJob('Accounting Intern', 'Software Engineering', 78)).toBe(false);
+  });
+
+  it('keeps technical early-career roles', () => {
+    expect(isRelevantJob('Electrical Engineer Intern', 'Electrical Engineering', 90)).toBe(true);
+    expect(isRelevantJob('Firmware Validation Engineer I', 'Firmware', 70)).toBe(true);
+  });
+});
+
 describe('Experience filtering', () => {
   it('keeps the entry-level filter strict', () => {
-    expect(acceptedExperienceLabels(0)).toEqual(['0-2 years', '0+ years']);
+    expect(acceptedExperienceLabels(0)).toEqual(['0-2 years', '0+ years', '1+ years', '2+ years']);
     expect(acceptedExperienceLabels(0)).not.toContain('5+ years');
+  });
+
+  it('does not let an internship mention override a senior requirement', () => {
+    const description = 'Mentor our internship cohort. Requires 8+ years of relevant experience.';
+    expect(detectExperienceYears(description)).toBe('8+ years');
+    expect(detectEmploymentType('Senior Software Engineer', description)).toBe('Full Time');
+  });
+
+  it('classifies explicit zero-to-two-year roles as entry level', () => {
+    const description = 'Candidates should have 0–2 years of relevant experience.';
+    expect(detectExperienceYears(description)).toBe('0-2 years');
+    expect(detectEmploymentType('Controls Engineer', description)).toBe('Entry Level');
   });
 
   it.each([
@@ -151,6 +176,8 @@ describe('Experience filtering', () => {
     'Principal Systems Engineer',
     'Engineering Manager',
     'Lead Engineer, Embedded Systems',
+    'Sr Linux Administrator',
+    'Mechanical Engineer II',
   ])('recognizes senior title %s', (title) => {
     expect(hasSeniorTitle(title)).toBe(true);
   });

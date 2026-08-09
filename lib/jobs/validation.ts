@@ -40,8 +40,18 @@ export function stripHtml(value: unknown): string {
     .trim();
 }
 
-export function isRelevantJob(category: string, relevanceScore: number): boolean {
-  return relevanceScore >= 60 || (category !== 'Other Engineering' && relevanceScore >= 50);
+export function isRelevantJob(title: string, category: string, relevanceScore: number): boolean {
+  const normalizedTitle = title.toLowerCase();
+  const clearlyNonTechnical = /\b(?:sales|marketing|recruit(?:er|ing)?|talent|human resources|account(?:ant|ing)|finance|legal|counsel|policy|communications?|customer support|business development|people operations|facilities specialist)\b/i;
+  if (clearlyNonTechnical.test(normalizedTitle)) return false;
+
+  // Descriptions commonly contain company-wide engineering boilerplate. A
+  // technical signal in the title prevents those paragraphs from turning
+  // every finance, operations, or administrative role into an ECE job.
+  const technicalTitle = /\b(?:engineer(?:ing)?|developer|programmer|firmware|embedded|hardware|software|electrical|electronics|fpga|asic|rtl|vlsi|silicon|semiconductor|robotics?|controls?|systems?|validation|verification|test|quality assurance|rf|antenna|pcb|avionics|autonomy|machine learning|data scien(?:ce|tist)|cybersecurity|security|technician|technical|technology|design|manufacturing|research)\b/i;
+  if (!technicalTitle.test(normalizedTitle)) return false;
+
+  return relevanceScore >= 45 || category !== 'Other Engineering';
 }
 
 export function isValidCategory(value: string): boolean {

@@ -26,7 +26,7 @@ export function JobTable({ jobs, onSelectJob, onToggleSave, onToggleHide, onUpda
               <th className="py-3 px-4">Position Title</th>
               <th className="py-3 px-4">Category</th>
               <th className="py-3 px-4">Location & Type</th>
-              <th className="py-3 px-4">Posted</th>
+              <th className="py-3 px-4">Posted / Discovered</th>
               <th className="py-3 px-4 text-center">Match</th>
               <th className="py-3 px-4 text-center">Status</th>
               <th className="py-3 px-4 text-right">Actions</th>
@@ -36,13 +36,10 @@ export function JobTable({ jobs, onSelectJob, onToggleSave, onToggleHide, onUpda
             {jobs.map((job) => {
               const isSaved = job.userState?.isSaved ?? false;
               const status = job.userState?.status || 'New';
-              const isRecentlyPosted = job.postedAt
-                ? (Date.now() - new Date(job.postedAt).getTime()) < 24 * 60 * 60 * 1000
-                : false;
+              const freshnessDate = job.postedAt || job.discoveredAt;
+              const isRecent = (Date.now() - new Date(freshnessDate).getTime()) < 24 * 60 * 60 * 1000;
 
-              const formattedPosted = job.postedAt
-                ? new Date(job.postedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-                : 'Recently';
+              const formattedPosted = new Date(freshnessDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
               const logoUrl = !logoErrors[job.id] && job.companyLogo ? job.companyLogo : getCompanyLogoUrl(job.company);
 
@@ -74,9 +71,9 @@ export function JobTable({ jobs, onSelectJob, onToggleSave, onToggleHide, onUpda
                     <div className="font-medium text-foreground max-w-xs line-clamp-1">
                       {job.title}
                     </div>
-                    {isRecentlyPosted && (
+                    {isRecent && (
                       <span className="inline-flex items-center gap-1 text-[10px] text-emerald-500 font-semibold">
-                        <Sparkles className="w-2.5 h-2.5" /> Recently Posted
+                        <Sparkles className="w-2.5 h-2.5" /> Recently {job.postedAt ? 'Posted' : 'Discovered'}
                       </span>
                     )}
                   </td>
@@ -96,7 +93,8 @@ export function JobTable({ jobs, onSelectJob, onToggleSave, onToggleHide, onUpda
 
                   {/* Posted */}
                   <td className="py-3 px-4 whitespace-nowrap text-muted-foreground">
-                    {formattedPosted}
+                    <span className="block">{formattedPosted}</span>
+                    <span className="text-[10px] text-muted-foreground">{job.postedAt ? 'posted' : 'discovered'}</span>
                   </td>
 
                   {/* Relevance Score Match */}

@@ -18,13 +18,7 @@ export async function GET() {
       }
     });
 
-    let watchlist = await prisma.companyWatchlist.findMany({
-      orderBy: { companyName: 'asc' }
-    });
-
-    if (watchlist.length === 0) {
-      watchlist = WATCHLIST_COMPANIES as any[];
-    }
+    const watchlist = WATCHLIST_COMPANIES;
 
     const lastSuccessful = lastRuns.find(r => r.status === 'SUCCESS' || r.status === 'PARTIAL')?.completedAt || LAST_SYNC_STATS.lastSuccessful;
     const lastAttempted = lastRuns[0]?.startedAt || LAST_SYNC_STATS.lastAttempted;

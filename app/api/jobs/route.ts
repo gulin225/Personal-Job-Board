@@ -7,9 +7,9 @@ import { acceptedExperienceLabels, EARLY_CAREER_EMPLOYMENT_TYPES, SENIOR_TITLE_T
 
 export const dynamic = 'force-dynamic';
 
-const SORTS: Record<string, Prisma.JobOrderByWithRelationInput> = {
-  newest: { postedAt: 'desc' },
-  oldest: { postedAt: 'asc' },
+const SORTS: Record<string, Prisma.JobOrderByWithRelationInput | Prisma.JobOrderByWithRelationInput[]> = {
+  newest: [{ postedAt: { sort: 'desc', nulls: 'last' } }, { discoveredAt: 'desc' }],
+  oldest: [{ postedAt: { sort: 'asc', nulls: 'last' } }, { discoveredAt: 'asc' }],
   relevance: { relevanceScore: 'desc' },
   company: { company: 'asc' },
   title: { title: 'asc' },
@@ -59,7 +59,11 @@ export async function GET(req: NextRequest) {
 
     const dateDays = Number.parseInt(params.get('datePostedDays') || '', 10);
     if ([1, 3, 7, 14, 30].includes(dateDays)) {
-      where.postedAt = { gte: new Date(Date.now() - dateDays * 86_400_000) };
+      const cutoff = new Date(Date.now() - dateDays * 86_400_000);
+      and.push({ OR: [
+        { postedAt: { gte: cutoff } },
+        { postedAt: null, discoveredAt: { gte: cutoff } },
+      ] });
     }
 
     if (search) {
@@ -83,7 +87,12 @@ export async function GET(req: NextRequest) {
       });
       and.push({ OR: [
         { expYears: { in: accepted } },
-        { employmentType: { in: [...EARLY_CAREER_EMPLOYMENT_TYPES] } },
+        {
+          AND: [
+            { employmentType: { in: [...EARLY_CAREER_EMPLOYMENT_TYPES] } },
+            { OR: [{ expYears: null }, { expYears: { in: accepted } }] },
+          ],
+        },
       ] });
     }
 

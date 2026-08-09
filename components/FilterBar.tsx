@@ -29,7 +29,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
   const availableEmploymentTypes = ['Internship', 'Co-op', 'New Grad', 'Entry Level', 'Full Time'];
   const workArrangements = ['Remote', 'Hybrid', 'On-site'];
   const dateRanges = [
-    { label: 'Last 24h', value: '1' },
+    { label: 'Posted/discovered in 24h', value: '1' },
     { label: 'Last 3 days', value: '3' },
     { label: 'Last 7 days', value: '7' },
     { label: 'Last 14 days', value: '14' },
@@ -259,7 +259,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
           onChange={(e) => setFilters({ ...filters, datePostedDays: e.target.value })}
           className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground focus:outline-none cursor-pointer"
         >
-          <option value="">Date Posted (Any time)</option>
+          <option value="">Posted/discovered (Any time)</option>
           {dateRanges.map((dr) => (
             <option key={dr.value} value={dr.value}>
               {dr.label}
@@ -279,7 +279,7 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
           }`}
         >
           <option value="">Any Experience Level</option>
-          <option value="0">Entry Level / No Exp Required</option>
+          <option value="0">Entry Level (0–2 Years)</option>
           <option value="2">Up to 2 Years</option>
           <option value="3">Up to 3 Years</option>
           <option value="4">Up to 4 Years</option>
