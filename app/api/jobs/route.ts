@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
     const location = searchParams.get('location') || '';
     const company = searchParams.get('company') || '';
     const datePostedDays = searchParams.get('datePostedDays');
+    const maxExperience = searchParams.get('maxExperience'); // '' = any, '0' = entry only, '3' = ≤3 yrs, etc.
     const viewTab = searchParams.get('tab') || 'all';
     const sortBy = searchParams.get('sortBy') || 'newest';
     const page = parseInt(searchParams.get('page') || '1');
@@ -87,6 +88,14 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    // Experience level filter: expYears is stored as e.g. '3+ years', '5+ years', null
+    // We parse the leading number and exclude jobs exceeding the user's max
+    const parseExpYears = (val: string | null): number | null => {
+      if (!val) return null;
+      const match = val.match(/(\d+)/);
+      return match ? parseInt(match[1]) : null;
+    };
+
     let orderBy: any = { postedAt: 'desc' };
     if (sortBy === 'oldest') orderBy = { postedAt: 'asc' };
     else if (sortBy === 'relevance') orderBy = { relevanceScore: 'desc' };
@@ -108,6 +117,18 @@ export async function GET(req: NextRequest) {
           userState: true,
         },
       });
+
+      // Post-filter by experience level (expYears is a string like '3+ years')
+      if (maxExperience !== null && maxExperience !== '') {
+        const maxYrs = parseInt(maxExperience);
+        jobs = jobs.filter((j) => {
+          const yrs = parseExpYears(j.expYears);
+          if (yrs === null) return true; // no exp requirement — always include
+          if (maxYrs === 0) return yrs === 0; // entry level only
+          return yrs <= maxYrs;
+        });
+        count = jobs.length;
+      }
     } catch (dbErr) {
       console.warn('DB query fallback to live memory cache:', dbErr);
     }
@@ -125,6 +146,15 @@ export async function GET(req: NextRequest) {
       if (categories.length > 0) liveFormatted = liveFormatted.filter((j) => categories.includes(j.category));
       if (employmentTypes.length > 0) liveFormatted = liveFormatted.filter((j) => employmentTypes.includes(j.employmentType));
       if (workArrangement) liveFormatted = liveFormatted.filter((j) => j.workArrangement === workArrangement);
+      if (maxExperience !== null && maxExperience !== '') {
+        const maxYrs = parseInt(maxExperience);
+        liveFormatted = liveFormatted.filter((j) => {
+          const yrs = parseExpYears(j.expYears ?? null);
+          if (yrs === null) return true;
+          if (maxYrs === 0) return yrs === 0;
+          return yrs <= maxYrs;
+        });
+      }
       if (search) {
         const s = search.toLowerCase();
         liveFormatted = liveFormatted.filter(

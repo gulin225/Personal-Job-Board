@@ -13,6 +13,7 @@ interface FilterBarProps {
     location: string;
     datePostedDays: string;
     sortBy: string;
+    maxExperience: string;
   };
   setFilters: (f: any) => void;
   viewMode: 'grid' | 'table';
@@ -71,7 +72,8 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
     (filters.employmentTypes && filters.employmentTypes.length > 0) ||
     filters.workArrangement ||
     filters.location ||
-    filters.datePostedDays;
+    filters.datePostedDays ||
+    filters.maxExperience;
 
   return (
     <div ref={containerRef} className="glass-panel p-4 rounded-xl border border-border mb-6 space-y-4 relative z-50 overflow-visible">
@@ -256,6 +258,24 @@ export function FilterBar({ filters, setFilters, viewMode, setViewMode, onReset 
               {dr.label}
             </option>
           ))}
+        </select>
+
+        {/* Experience Level */}
+        <select
+          value={filters.maxExperience}
+          onChange={(e) => setFilters({ ...filters, maxExperience: e.target.value })}
+          className={`border rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none cursor-pointer transition-colors ${
+            filters.maxExperience
+              ? 'bg-rose-500/10 border-rose-500/40 text-rose-400 font-semibold'
+              : 'bg-background border-border text-foreground'
+          }`}
+        >
+          <option value="">Any Experience Level</option>
+          <option value="0">Entry Level / No Exp Required</option>
+          <option value="2">Up to 2 Years</option>
+          <option value="3">Up to 3 Years</option>
+          <option value="4">Up to 4 Years</option>
+          <option value="5">Under 5 Years</option>
         </select>
 
         {/* Quick Location Pills */}

@@ -53,6 +53,7 @@ export default function DashboardPage() {
     location: '',
     datePostedDays: '',
     sortBy: 'newest',
+    maxExperience: '',
   });
 
   // Restore view mode preference from localStorage
@@ -85,6 +86,7 @@ export default function DashboardPage() {
       if (filters.workArrangement) params.append('workArrangement', filters.workArrangement);
       if (filters.location) params.append('location', filters.location);
       if (filters.datePostedDays) params.append('datePostedDays', filters.datePostedDays);
+      if (filters.maxExperience !== '') params.append('maxExperience', filters.maxExperience);
 
       const res = await fetch(`/api/jobs?${params.toString()}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to fetch jobs`);
@@ -137,6 +139,7 @@ export default function DashboardPage() {
       location: '',
       datePostedDays: '',
       sortBy: 'newest',
+      maxExperience: '',
     });
     setPage(1);
   };
